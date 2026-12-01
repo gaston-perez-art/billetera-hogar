@@ -115,7 +115,7 @@ export default function Inicio() {
           </section>
         </SaldoFijo>
       ) : (
-        <SaldoFijo monto={plan.entra - plan.gastado - plan.faltan} etiqueta="Te queda este mes">
+        <SaldoFijo monto={plan.saldo} etiqueta="Tienen hoy">
           <CuentaDelMes plan={plan} personas={personas} alcance={alcance} />
         </SaldoFijo>
       )}
@@ -389,9 +389,9 @@ function ProximosPagos({
 const CLAVE_CUENTA_ABIERTA = "billetera-hogar:cuenta-abierta";
 
 /**
- * La tarjeta de Inicio. Responde "¿cuánto nos queda?" y "¿hasta cuándo alcanza?".
- * Plegada: te queda (tienen hoy − pagos fijos que faltan), hasta cuándo alcanza a este ritmo,
- * y las dos cifras de la resta. Abierta: la cuenta renglón por renglón, la proyección a fin de
+ * La tarjeta de Inicio. Responde "¿cuánto tenemos?" y "¿hasta cuándo alcanza?".
+ * Plegada: en grande lo que tienen hoy (entró − gastaron), hasta cuándo alcanza a este ritmo,
+ * y debajo lo que falta pagar y lo que queda después de pagarlo. Abierta: la cuenta renglón por renglón, la proyección a fin de
  * mes y, aparte, lo libre de cada uno según los techos. Se acuerda si la dejaste abierta.
  */
 function CuentaDelMes({
@@ -471,8 +471,8 @@ function CuentaDelMes({
         aria-expanded={abierta}
         className="block w-full px-5 pb-4 pt-6 text-center"
       >
-        <MontoGrande monto={teQueda} className={`text-[40px] ${rojo(teQueda)}`} />
-        <p className="mt-2 text-[14px] text-tenue">Te queda este mes</p>
+        <MontoGrande monto={saldo} className={`text-[40px] ${rojo(saldo)}`} />
+        <p className="mt-2 text-[14px] text-tenue">Tienen hoy</p>
         {alcance && entra > 0 && (
           Math.round(alcance.teQueda) <= 0 ? (
             <p className="mt-2 text-[14px] font-medium leading-5 text-pasaste">
@@ -497,15 +497,15 @@ function CuentaDelMes({
         {entra > 0 && (
           <dl className="mt-5 grid grid-cols-2 divide-x divide-linea border-t border-linea pt-4">
             <div className="px-2">
-              <dt className="text-[12px] text-tenue">Tienen hoy</dt>
-              <dd className={`mt-0.5 text-[17px] font-semibold tabular-nums ${rojo(saldo)}`}>
-                {pesos(saldo, { ceroComoGuion: false })}
-              </dd>
-            </div>
-            <div className="px-2">
               <dt className="text-[12px] text-tenue">Faltan pagar</dt>
               <dd className="mt-0.5 text-[17px] font-semibold tabular-nums">
                 {pesos(faltan, { ceroComoGuion: false })}
+              </dd>
+            </div>
+            <div className="px-2">
+              <dt className="text-[12px] text-tenue">Te queda este mes</dt>
+              <dd className={`mt-0.5 text-[17px] font-semibold tabular-nums ${rojo(teQueda)}`}>
+                {pesos(teQueda, { ceroComoGuion: false })}
               </dd>
             </div>
           </dl>
