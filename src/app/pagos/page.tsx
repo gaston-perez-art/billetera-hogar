@@ -11,7 +11,7 @@ import { Icono, ICONOS } from "@/components/Iconos";
 import { SaldoFijo } from "@/components/SaldoFijo";
 import { SelloLogro } from "@/components/Ilustracion";
 import { DetallePrestamo, VistaPrestamos } from "@/components/Prestamos";
-import { VistaTarjetas } from "@/components/Tarjetas";
+import { colorDeTarjeta, VistaTarjetas } from "@/components/Tarjetas";
 import { Cifras, Encabezado, Fecha, Grupo, Hoja, Resumen } from "@/components/ui";
 import { esEnDolares, logroPagos, pagosDelMes, textoCuota, type PagoDelMes } from "@/lib/calculos";
 import { cuandoVence, diasEntre, fechaEnMes, hoy, mesCorto, mesDe, nombreMes, pesos, sumarMeses } from "@/lib/formato";
@@ -85,6 +85,12 @@ function PagosFijos() {
     return datos.miembros.find((m) => m.id === mov?.pagoPor)?.nombre;
   };
   const dias = (p: PagoDelMes) => diasEntre(fechaHoy, fechaEnMes(mes, p.pagoFijo.dia));
+  // Con qué tarjeta se paga (solo las compras en cuotas llevan tarjeta), con su color de Pagos → Tarjetas.
+  const tarjetas = datos.tarjetas ?? [];
+  const tarjetaDe = (p: PagoDelMes) => {
+    const i = tarjetas.findIndex((t) => t.id === p.pagoFijo.tarjetaId);
+    return i < 0 ? null : { ...tarjetas[i], colorFinal: colorDeTarjeta(tarjetas[i], i) };
+  };
 
   // Agenda del mes actual. Un mes pasado: lo que no se pagó quedó sin pagar. Uno futuro: todo por pagar.
   const grupos: { titulo: string; pagos: PagoDelMes[] }[] =
@@ -103,6 +109,7 @@ function PagosFijos() {
     const d = dias(p);
     const vencido = !p.pagado && mes <= mesActual && d < 0;
     const cuota = textoCuota(p.pagoFijo, mes);
+    const tarjeta = tarjetaDe(p);
     const bajada = [
       cuota,
       ...(p.pagado
@@ -117,6 +124,18 @@ function PagosFijos() {
         <div className="min-w-0 flex-1">
           <p className={`truncate text-[15px] font-medium ${p.pagado ? "text-tenue" : ""}`}>{p.pagoFijo.concepto}</p>
           <p className={`mt-0.5 truncate text-[13px] tabular-nums ${vencido ? "text-pasaste" : "text-tenue"}`}>{bajada}</p>
+          {tarjeta && (
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-tenue tabular-nums">
+              <span
+                aria-hidden
+                className={`plastico plastico-${tarjeta.colorFinal} relative h-3.5 w-[22px] shrink-0 rounded-[3px]`}
+                style={{ boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.08)" }}
+              />
+              <span className="truncate">
+                {tarjeta.banco} terminada en {tarjeta.ultimos4}
+              </span>
+            </p>
+          )}
         </div>
         {p.pagado ? (
           <button
