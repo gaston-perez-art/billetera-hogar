@@ -92,6 +92,8 @@ export interface Tarjeta {
   miembroId: string;
   /** Color del plástico. Sin color, se alternan salmón y grafito. */
   color?: ColorTarjeta | null;
+  /** Día en que vence el resumen. Sus compras toman este día. */
+  dia?: number | null;
 }
 
 /** Colores de tarjeta: lista cerrada, cada uno con su clase `plastico-…` en globals.css. */

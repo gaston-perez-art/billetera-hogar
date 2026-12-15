@@ -390,6 +390,8 @@ function Hogar({ sb, miembro, email, children }: { sb: SupabaseClient; miembro: 
                 miembro_id: t.miembroId,
                 // Solo si hay: así anda aunque todavía no se haya corrido 0010_color_tarjetas.sql.
                 ...(t.color ? { color: t.color } : {}),
+                // Ídem con 0011_vencimiento_tarjetas.sql.
+                ...(t.dia ? { dia: t.dia } : {}),
               })
               .then((r) => r);
             tarjetaGuardandose.current = guardado;
@@ -402,17 +404,21 @@ function Hogar({ sb, miembro, email, children }: { sb: SupabaseClient; miembro: 
       actualizarTarjeta: (tarjetaId, cambios) =>
         ejecutar(
           (d) => op.actualizarTarjeta(d, tarjetaId, cambios),
-          () => {
+          async () => {
             const { miembroId, ...resto } = cambios;
-            return sb
+            const r = await sb
               .from("tarjetas")
               .update({
                 ...(resto.banco !== undefined ? { banco: resto.banco.trim() } : {}),
                 ...(resto.ultimos4 !== undefined ? { ultimos4: resto.ultimos4.trim() } : {}),
                 ...(miembroId !== undefined ? { miembro_id: miembroId } : {}),
                 ...(resto.color !== undefined ? { color: resto.color } : {}),
+                ...(resto.dia ? { dia: resto.dia } : {}),
               })
               .eq("id", tarjetaId);
+            if (r.error || !resto.dia) return r;
+            // El vencimiento es de la tarjeta: todas sus compras pasan a vencer ese día.
+            return sb.from("pagos_fijos").update({ dia: resto.dia }).eq("tarjeta_id", tarjetaId);
           },
         ),
 

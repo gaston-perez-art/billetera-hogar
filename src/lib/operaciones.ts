@@ -233,7 +233,14 @@ export function agregarTarjeta(d: Datos, t: Tarjeta): Datos {
 }
 
 export function armarTarjeta(nueva: NuevaTarjeta, id = nuevoId()): Tarjeta {
-  return { id, banco: nueva.banco.trim(), ultimos4: nueva.ultimos4.trim(), miembroId: nueva.miembroId, ...(nueva.color ? { color: nueva.color } : {}) };
+  return {
+    id,
+    banco: nueva.banco.trim(),
+    ultimos4: nueva.ultimos4.trim(),
+    miembroId: nueva.miembroId,
+    ...(nueva.color ? { color: nueva.color } : {}),
+    ...(nueva.dia ? { dia: nueva.dia } : {}),
+  };
 }
 
 export function actualizarTarjeta(d: Datos, tarjetaId: string, cambios: Partial<NuevaTarjeta>): Datos {
@@ -242,7 +249,12 @@ export function actualizarTarjeta(d: Datos, tarjetaId: string, cambios: Partial<
     ...(cambios.banco !== undefined ? { banco: cambios.banco.trim() } : {}),
     ...(cambios.ultimos4 !== undefined ? { ultimos4: cambios.ultimos4.trim() } : {}),
   };
-  return { ...d, tarjetas: (d.tarjetas ?? []).map((t) => (t.id === tarjetaId ? { ...t, ...limpio } : t)) };
+  return {
+    ...d,
+    tarjetas: (d.tarjetas ?? []).map((t) => (t.id === tarjetaId ? { ...t, ...limpio } : t)),
+    // El vencimiento es de la tarjeta: todas sus compras pasan a vencer ese día.
+    pagosFijos: cambios.dia ? d.pagosFijos.map((p) => (p.tarjetaId === tarjetaId ? { ...p, dia: cambios.dia! } : p)) : d.pagosFijos,
+  };
 }
 
 /** Borrar una tarjeta: sus compras quedan sin tarjeta (no se borran). */

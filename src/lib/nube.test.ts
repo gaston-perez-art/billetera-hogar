@@ -147,3 +147,20 @@ describe("color de tarjeta", () => {
     expect(d.tarjetas?.[0].color).toBe("blanco");
   });
 });
+
+describe("vencimiento de la tarjeta", () => {
+  it("cambiar el día de la tarjeta lo cambia en todas sus compras, y no en las demás", () => {
+    const base = datosDemo("2026-10-01");
+    const d = op.actualizarTarjeta(base, "tj-galicia", { dia: 7 });
+    expect(d.tarjetas?.find((t) => t.id === "tj-galicia")?.dia).toBe(7);
+    for (const p of d.pagosFijos) {
+      const antes = base.pagosFijos.find((x) => x.id === p.id)!;
+      expect(p.dia).toBe(p.tarjetaId === "tj-galicia" ? 7 : antes.dia);
+    }
+    expect(d.pagosFijos.some((p) => p.tarjetaId === "tj-galicia")).toBe(true);
+  });
+
+  it("una tarjeta nueva guarda su día", () => {
+    expect(op.armarTarjeta({ banco: "B", ultimos4: "1234", miembroId: "g", dia: 15 }, "t").dia).toBe(15);
+  });
+});

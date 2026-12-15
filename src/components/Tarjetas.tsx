@@ -442,6 +442,13 @@ function CamposTarjeta({ valor, onCambio }: { valor: NuevaTarjeta; onCambio: (t:
           className="min-w-0 flex-1 bg-transparent text-right text-[16px] font-medium tabular-nums outline-none placeholder:text-sutil"
         />
       </label>
+      <div className="flex min-h-14 items-center justify-between px-4 py-3">
+        <span>
+          <span className="block text-[15px] font-medium">Vence el día</span>
+          <span className="block text-[13px] text-tenue">Del resumen, para todas sus compras</span>
+        </span>
+        <Contador valor={valor.dia ?? 10} min={1} max={31} onCambio={(dia) => onCambio({ ...valor, dia })} menos="Un día antes" mas="Un día después" />
+      </div>
       <div className="px-4 py-3">
         <span className="block text-[15px] font-medium">Color</span>
         <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label="Color">
@@ -487,6 +494,7 @@ function FormularioTarjeta({ tarjeta, alGuardar, alBorrar }: { tarjeta?: Tarjeta
     banco: tarjeta?.banco ?? "",
     ultimos4: tarjeta?.ultimos4 ?? "",
     miembroId: tarjeta?.miembroId ?? usuarioId,
+    dia: tarjeta?.dia ?? 10,
     // Solo si ya tenía: así no se manda el color si no se tocó.
     ...(tarjeta?.color ? { color: tarjeta.color } : {}),
   });
@@ -556,10 +564,13 @@ function FormularioCompra({
   const [dia, setDia] = useState(compra?.dia ?? 10);
   const [primera, setPrimera] = useState<Mes>(compra?.altaDesde ?? siguiente);
   const [tarjetaId, setTarjetaId] = useState<string>(compra ? (compra.tarjetaId ?? SIN_TARJETA) : (tarjetaInicial ?? tarjetas.find((t) => t.miembroId === usuarioId)?.id ?? tarjetas[0]?.id ?? NUEVA));
-  const [nueva, setNueva] = useState<NuevaTarjeta>({ banco: "", ultimos4: "", miembroId: usuarioId });
+  const [nueva, setNueva] = useState<NuevaTarjeta>({ banco: "", ultimos4: "", miembroId: usuarioId, dia: 10 });
 
   const porCuota = compra ? monto : Math.round((monto / cuotas) * 100) / 100;
   const conTarjetaNueva = tarjetaId === NUEVA;
+  // El vencimiento es de la tarjeta: con tarjeta, la compra toma su día y no se pregunta.
+  const diaTarjeta = conTarjetaNueva ? nueva.dia : tarjetas.find((t) => t.id === tarjetaId)?.dia;
+  const diaCompra = diaTarjeta ?? dia;
   const valido = concepto.trim() !== "" && monto > 0 && !!deuda && (!conTarjetaNueva || tarjetaValida(nueva));
   const ultima = sumarMeses(primera, cuotas - 1);
   const cuotaHoy = compra ? cuotaDelMes({ ...compra, cuotas, altaDesde: primera }, mes) : null;
@@ -574,7 +585,7 @@ function FormularioCompra({
       {
         concepto: concepto.trim(),
         monto: porCuota,
-        dia,
+        dia: diaCompra,
         categoriaId: deuda.id,
         esDeuda: true,
         cuotas: Math.max(cuotas, minCuotas),
@@ -646,13 +657,6 @@ function FormularioCompra({
             La última, en {nombreMes(ultima)}.
           </span>
         </div>
-        <div className="flex min-h-14 items-center justify-between px-4 py-3">
-          <span>
-            <span className="block text-[15px] font-medium">Vence el día</span>
-            <span className="block text-[13px] text-tenue">Del resumen de la tarjeta</span>
-          </span>
-          <Contador valor={dia} min={1} max={31} onCambio={setDia} menos="Un día antes" mas="Un día después" />
-        </div>
         <label className="flex min-h-14 items-center gap-3 px-4">
           <span className="shrink-0 text-[15px] font-medium">Tarjeta</span>
           <select
@@ -670,6 +674,15 @@ function FormularioCompra({
           </select>
           <Icono trazo={ICONOS.lapiz} className="size-4 shrink-0 text-sutil" />
         </label>
+        {diaTarjeta == null && (
+          <div className="flex min-h-14 items-center justify-between px-4 py-3">
+            <span>
+              <span className="block text-[15px] font-medium">Vence el día</span>
+              <span className="block text-[13px] text-tenue">{tarjetaId === SIN_TARJETA ? "Cuándo se paga cada cuota" : "Del resumen de la tarjeta"}</span>
+            </span>
+            <Contador valor={dia} min={1} max={31} onCambio={setDia} menos="Un día antes" mas="Un día después" />
+          </div>
+        )}
         <div className="flex min-h-14 items-center justify-between gap-3 px-4">
           <span>
             <span className="block text-[15px] font-medium">Categoría</span>

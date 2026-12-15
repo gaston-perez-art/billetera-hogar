@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ajustarCuotasEnDolares } from "./operaciones";
 import { esColorTarjeta, type Datos, type Mes, type Miembro } from "./tipos";
 
-type FilaTarjeta = { id: string; banco: string; ultimos4: string; miembro_id: string; color?: string | null };
+type FilaTarjeta = { id: string; banco: string; ultimos4: string; miembro_id: string; color?: string | null; dia?: number | null };
 
 export interface Filas {
   miembros: { id: string; nombre: string; user_id: string; foto?: string | null }[];
@@ -127,6 +127,7 @@ export function filasADatos(f: Filas, mes: Mes): Datos {
       ultimos4: t.ultimos4,
       miembroId: t.miembro_id,
       color: esColorTarjeta(t.color) ? t.color : null,
+      dia: t.dia ?? null,
     })),
     pagosMes: f.pagos_mes.map((p) => ({
       id: p.id,
