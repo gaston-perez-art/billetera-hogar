@@ -29,7 +29,9 @@ export function Acceso({ sb }: { sb: SupabaseClient }) {
           ? "Muchos intentos seguidos. Esperá un minuto."
           : error.status === 400
             ? "El mail o la contraseña no coinciden."
-            : "No pudimos entrar. Revisá la conexión.",
+            : error.status && error.status >= 500
+              ? "El servidor no responde. Probá de nuevo en un minuto."
+              : "No pudimos entrar. Revisá la conexión.",
       );
     }
   }
