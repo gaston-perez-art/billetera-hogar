@@ -783,3 +783,29 @@ export function cierreDelMes(d: Datos, mes: Mes): CierreMes {
   const transferencia = paga && cobra && paga !== cobra && Math.round(monto) > 0 ? { de: paga.miembroId, a: cobra.miembroId, monto } : null;
   return { entra: plan.entra, gastaron, extra: plan.extra, sobro: plan.saldo, personas, transferencia, hecho: transferencia === null };
 }
+
+export interface HistorialCategoria {
+  /** Mes por mes, del más viejo al elegido. Arranca en el primer mes con datos de la app. */
+  meses: { mes: Mes; monto: number }[];
+  /** Promedio de los meses anteriores al elegido (sin contarlo). null si no hay anteriores. */
+  promedioAnterior: number | null;
+}
+
+/**
+ * Lo que se gastó en una categoría en los últimos meses (como las barras del análisis de MP).
+ * Mismo criterio que Categorías: neto, con los pagos fijos pagados. Con `miembroId`, solo lo suyo.
+ */
+export function historialCategoria(d: Datos, mes: Mes, categoriaId: string, miembroId?: string, cuantos = 6): HistorialCategoria {
+  const primero = d.movimientos.reduce<Mes | null>((min, m) => {
+    const mm = mesDe(m.fecha);
+    return min === null || mm < min ? mm : min;
+  }, null);
+  const meses: { mes: Mes; monto: number }[] = [];
+  for (let i = cuantos - 1; i >= 0; i--) {
+    const m = sumarMeses(mes, -i);
+    if (primero && m < primero) continue;
+    meses.push({ mes: m, monto: suma(gastosDeCategoria(d, m, categoriaId, miembroId).map((x) => x.monto)) });
+  }
+  const anteriores = meses.slice(0, -1);
+  return { meses, promedioAnterior: anteriores.length ? suma(anteriores.map((x) => x.monto)) / anteriores.length : null };
+}

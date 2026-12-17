@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Icono, IconoCategoria, ICONOS } from "@/components/Iconos";
 import { SaldoFijo } from "@/components/SaldoFijo";
 import { Cifras, Encabezado, FilaLista, Grupo, Hoja, MontoMovimiento, MontoQueda, Resumen } from "@/components/ui";
-import { CATEGORIA_AHORRO, CATEGORIA_COMPENSACION, categoriasDelMes, extrasDelMes, gastosDe, gastosDeCategoria, pagosDelMes, planMes, textoCuota } from "@/lib/calculos";
-import { etiquetaDia, pesos } from "@/lib/formato";
+import { CATEGORIA_AHORRO, CATEGORIA_COMPENSACION, categoriasDelMes, extrasDelMes, gastosDe, gastosDeCategoria, historialCategoria, pagosDelMes, planMes, textoCuota } from "@/lib/calculos";
+import { etiquetaDia, hoy, mesCorto, mesDe, nombreMes, pesos, pesosCortos } from "@/lib/formato";
+import type { Mes } from "@/lib/tipos";
 import { useBilletera } from "@/lib/store";
 import { usePersonaVista } from "@/lib/vista";
 
@@ -220,6 +221,8 @@ function DetalleCategoria({ categoriaId, alCerrar }: { categoriaId: string | nul
             />
           </div>
 
+          {!esExtra && categoriaId && <HistorialBarras categoriaId={categoriaId} mes={mes} miembroId={persona?.id} />}
+
           {fijos.length > 0 && (
             <section className="mt-5">
               <h3 className="text-[15px] font-semibold">Pagos fijos que faltan</h3>
@@ -308,4 +311,50 @@ function estadoCategoria(gastado: number, techo: number, pendiente: number): { t
   if (gastado <= 0) return { texto: `Sin gastos todavía${fijos}`, alerta: false };
   if (uso >= 80) return { texto: `Ojo, usaron el ${uso}%${fijos}`, alerta: false };
   return { texto: pendiente > 0 ? `Usaron el ${uso}%${fijos}` : `Usaron el ${uso}% de ${pesos(techo)}`, alerta: false };
+}
+
+/**
+ * Mes por mes, lo que se gastó en la categoría (como el análisis de MP): barras de los últimos
+ * meses, la del mes elegido en salmón, y una frase contra el promedio de los anteriores.
+ */
+function HistorialBarras({ categoriaId, mes, miembroId }: { categoriaId: string; mes: Mes; miembroId?: string }) {
+  const { datos } = useBilletera();
+  const { meses, promedioAnterior } = historialCategoria(datos, mes, categoriaId, miembroId);
+  if (meses.length < 2) return null;
+  const maximo = Math.max(...meses.map((m) => m.monto), 1);
+  const actual = meses[meses.length - 1].monto;
+  const enCurso = mes === mesDe(hoy());
+  let frase = "";
+  if (promedioAnterior !== null && promedioAnterior > 0) {
+    const dif = actual - promedioAnterior;
+    const pct = Math.round((Math.abs(dif) / promedioAnterior) * 100);
+    frase =
+      pct < 5
+        ? `${enCurso ? "Van" : "Fue"} parecido al promedio de los meses anteriores (${pesos(promedioAnterior)}).`
+        : enCurso && dif < 0
+          ? `Van ${pesos(actual, { ceroComoGuion: false })}; el promedio de los meses anteriores es ${pesos(promedioAnterior)}.`
+          : `${dif > 0 ? `${pct}% más` : `${pct}% menos`} que el promedio de los meses anteriores (${pesos(promedioAnterior)}).`;
+  }
+  return (
+    <section className="mt-5">
+      <h3 className="text-[15px] font-semibold">Mes por mes</h3>
+      <div className="mt-3 flex h-36 items-end gap-2" role="img" aria-label={`Gastos por mes: ${meses.map((m) => `${nombreMes(m.mes)} ${pesos(m.monto, { ceroComoGuion: false })}`).join(", ")}`}>
+        {meses.map((m, i) => {
+          const elegido = i === meses.length - 1;
+          const monto = Math.max(m.monto, 0);
+          return (
+            <div key={m.mes} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+              <span className={`mb-1 whitespace-nowrap text-[11px] font-semibold tabular-nums ${elegido ? "text-texto" : "text-tenue"}`}>{monto > 0 ? pesosCortos(monto) : "–"}</span>
+              <div
+                className={`w-full max-w-[36px] rounded-[8px] ${elegido ? "bg-marca" : "bg-marca-suave"}`}
+                style={{ height: monto > 0 ? `${Math.max((monto / maximo) * 75, 4)}%` : "3px" }}
+              />
+              <span className={`mt-1.5 text-[12px] capitalize ${elegido ? "font-semibold" : "text-tenue"}`}>{mesCorto(m.mes)}</span>
+            </div>
+          );
+        })}
+      </div>
+      {frase && <p className="mt-3 text-[14px] leading-5 text-tenue">{frase}</p>}
+    </section>
+  );
 }

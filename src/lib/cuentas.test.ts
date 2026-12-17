@@ -668,3 +668,21 @@ describe("cerrar el mes", () => {
     cerca(alcanceDelMes(despues, MES, FECHA)!.porDia, alcanceDelMes(d, MES, FECHA)!.porDia);
   });
 });
+
+describe("historial de una categoría", () => {
+  it("cada mes suma lo mismo que Categorías y el promedio no cuenta el mes elegido", async () => {
+    const { historialCategoria, categoriasDelMes } = await import("./calculos");
+    const { datosDemo } = await import("./demo");
+    const mes = "2026-10-01";
+    const d = datosDemo(mes);
+    const cat = d.categorias[0];
+    const h = historialCategoria(d, mes, cat.id);
+    expect(h.meses[h.meses.length - 1].mes).toBe(mes);
+    for (const m of h.meses) {
+      const enCategorias = categoriasDelMes(d, m.mes).find((c) => c.categoria.id === cat.id)!.gastado;
+      expect(m.monto).toBeCloseTo(enCategorias, 2);
+    }
+    const anteriores = h.meses.slice(0, -1);
+    if (anteriores.length) expect(h.promedioAnterior).toBeCloseTo(anteriores.reduce((a, x) => a + x.monto, 0) / anteriores.length, 2);
+  });
+});
