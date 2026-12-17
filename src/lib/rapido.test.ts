@@ -9,7 +9,8 @@ const CATS = [
   cat("casa", "Casa y servicios"),
   cat("santino", "Santino"),
   cat("entre", "Entrenamientos"),
-  cat("uberd", "Uber Driver"),
+  cat("ingresos", "Ingresos extra"),
+  cat("susc", "Suscripciones"),
   cat("delivery", "Delivery"),
 ];
 const leer = (t: string) => leerCargaRapida(t, CATS);
@@ -45,7 +46,7 @@ describe("carga rápida desde Siri", () => {
 
   it("plata que entra", () => {
     const r = leer("cobré 27900 de uber driver");
-    expect(r).toMatchObject({ monto: 27900, categoriaId: "uberd", entra: true });
+    expect(r).toMatchObject({ monto: 27900, categoriaId: "ingresos", entra: true });
   });
 
   it("categoría por el comienzo de la palabra", () => {
@@ -66,12 +67,21 @@ describe("carga rápida desde Siri", () => {
     expect(leer("treinta y cinco mil súper").monto).toBe(35000);
     expect(leer("una luca de verdulería").monto).toBe(1000);
     expect(leer("un millón doscientos mil casa").monto).toBe(1200000);
-    expect(leer("cobré cincuenta mil de uber driver")).toMatchObject({ monto: 50000, categoriaId: "uberd", entra: true });
+    expect(leer("cobré cincuenta mil de uber driver")).toMatchObject({ monto: 50000, categoriaId: "ingresos", entra: true });
   });
 
   it("\"un\" suelto no es un número", () => {
     const r = leer("tres mil en un regalo");
     expect(r.monto).toBe(3000);
     expect(r.detalle).toBe("Regalo");
+  });
+
+  it("uber: si es gasto va a transporte; si entra, a ingresos extra", () => {
+    expect(leer("gasté 3000 de uber")).toMatchObject({ monto: 3000, categoriaId: "nafta", entra: false });
+    expect(leer("cobré 27900 de uber")).toMatchObject({ monto: 27900, categoriaId: "ingresos", entra: true });
+  });
+
+  it("suscripciones por el nombre del servicio", () => {
+    expect(leer("gasté 9000 de netflix")).toMatchObject({ monto: 9000, categoriaId: "susc" });
   });
 });

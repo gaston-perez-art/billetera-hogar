@@ -32,10 +32,13 @@ const MILES = new Set(["mil", "lucas", "luca", "k"]);
 /** Atajos de palabra a categoría, para las que se dicen distinto de como se llaman. */
 const SINONIMOS: Record<string, string[]> = {
   super: ["super", "supermercado", "mercado", "chino", "verduleria", "verdura", "verduras", "carniceria", "almacen", "comida"],
-  nafta: ["nafta", "combustible", "ypf", "shell", "axion", "estacionamiento", "peaje", "sube", "colectivo", "tren"],
+  nafta: ["nafta", "combustible", "ypf", "shell", "axion", "estacionamiento", "peaje", "sube", "colectivo", "tren", "uber", "cabify", "didi", "taxi", "remis", "seguro"],
   delivery: ["delivery", "rappi", "pedidosya", "pedidos"],
   salud: ["farmacia", "remedios", "medico", "salud", "obra"],
   uber: ["uber", "cabify", "didi", "taxi", "remis"],
+  suscripciones: ["netflix", "spotify", "youtube", "prime", "disney", "hbo", "max", "linkedin", "google", "icloud", "suscripcion"],
+  cuidado: ["peluqueria", "peluquero", "corte", "barberia", "perfumeria", "perfume"],
+  ingresos: ["rendimientos", "rendimiento", "intereses", "clases", "uber"],
 };
 
 /** Lee el número de la frase: "5000", "5.000", "5 mil", "5 lucas", "2,5 mil", "5k". */
@@ -107,12 +110,14 @@ function leerMontoEnPalabras(palabras: string[]): { monto: number; usadas: Set<n
 }
 
 /** La categoría que mejor encaja con las palabras, si alguna encaja. */
-function elegirCategoria(palabras: string[], categorias: Categoria[]): { id: string | null; usadas: Set<number> } {
+function elegirCategoria(palabras: string[], categorias: Categoria[], entra: boolean): { id: string | null; usadas: Set<number> } {
   let mejor: { id: string | null; puntaje: number; usadas: Set<number> } = { id: null, puntaje: 0, usadas: new Set() };
   for (const c of categorias) {
     const propias = normalizar(c.nombre).split(" ").filter((w) => w.length > 2 && !RELLENO.has(w));
     const clave = Object.keys(SINONIMOS).find((k) => propias.some((w) => w.startsWith(k)));
-    const buscadas = [...propias, ...(clave ? SINONIMOS[clave] : [])];
+    // Los sinónimos de Ingresos extra ("uber", "clases") solo valen si es plata que entra.
+    const sinonimos = clave && !(clave === "ingresos" && !entra) ? SINONIMOS[clave] : [];
+    const buscadas = [...propias, ...sinonimos];
     const usadas = new Set<number>();
     let puntaje = 0;
     palabras.forEach((p, i) => {
@@ -124,6 +129,8 @@ function elegirCategoria(palabras: string[], categorias: Categoria[]): { id: str
         puntaje += propias.includes(p) ? 2 : 1;
       }
     });
+    // Con plata que entra, en un empate gana Ingresos extra ("cobré 27900 de uber").
+    if (clave === "ingresos" && entra && puntaje > 0) puntaje += 0.5;
     if (puntaje > mejor.puntaje) mejor = { id: c.id, puntaje, usadas };
   }
   return { id: mejor.id, usadas: mejor.usadas };
@@ -143,7 +150,7 @@ export function leerCargaRapida(texto: string, categorias: Categoria[]): CargaRa
   // Primero con cifras ("5000", "5 lucas"); si no hay, con palabras ("cinco lucas").
   const conCifras = leerMonto(palabras);
   const { monto, usadas: delMonto } = conCifras.monto > 0 ? conCifras : leerMontoEnPalabras(palabras);
-  const { id, usadas: deCategoria } = elegirCategoria(palabras.filter((_, i) => !delMonto.has(i)).length ? palabras : [], categorias);
+  const { id, usadas: deCategoria } = elegirCategoria(palabras.filter((_, i) => !delMonto.has(i)).length ? palabras : [], categorias, entra);
   // Lo que sobra (sin el monto, la categoría, los verbos ni el relleno de las puntas) es el detalle.
   const resto = pares.filter((x, i) => !delMonto.has(i) && !deCategoria.has(i) && !VERBOS.has(x.n));
   while (resto.length && RELLENO.has(resto[0].n)) resto.shift();
