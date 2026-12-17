@@ -181,6 +181,7 @@ export default function Inicio() {
                       icono={
                         <IconoCategoria
                           nombre={categoria(m.categoriaId)}
+                          icono={datos.categorias.find((c) => c.id === m.categoriaId)?.icono}
                           entra={m.monto < 0}
                         />
                       }
@@ -220,7 +221,8 @@ export default function Inicio() {
  */
 function DetalleMovimiento({ movimiento: m, alCerrar }: { movimiento: Movimiento; alCerrar: () => void }) {
   const { datos, editarMovimiento, borrarMovimiento } = useBilletera();
-  const categoria = datos.categorias.find((c) => c.id === m.categoriaId)?.nombre ?? "";
+  const cat = datos.categorias.find((c) => c.id === m.categoriaId);
+  const categoria = cat?.nombre ?? "";
   const pagador = datos.miembros.find((x) => x.id === m.pagoPor)?.nombre ?? "";
   const entra = m.monto < 0;
   const dePagoFijo = datos.pagosMes.some((p) => p.movimientoId === m.id);
@@ -242,7 +244,7 @@ function DetalleMovimiento({ movimiento: m, alCerrar }: { movimiento: Movimiento
       }}
     >
       <div className="flex items-center gap-3">
-        <IconoCategoria nombre={categoria} tamano="lg" entra={entra} />
+        <IconoCategoria nombre={categoria} icono={cat?.icono} tamano="lg" entra={entra} />
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold">{categoria}</p>
           <p className="text-[15px] text-tenue">{entra ? "Plata que entra" : dePagoFijo ? "Pago fijo" : "Gasto"}</p>

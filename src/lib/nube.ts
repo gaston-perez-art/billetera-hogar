@@ -9,7 +9,7 @@ type FilaTarjeta = { id: string; banco: string; ultimos4: string; miembro_id: st
 
 export interface Filas {
   miembros: { id: string; nombre: string; user_id: string; foto?: string | null }[];
-  categorias: { id: string; nombre: string; orden: number }[];
+  categorias: { id: string; nombre: string; orden: number; icono?: string | null }[];
   techos: { id: string; categoria_id: string; mes: string; monto: number | string }[];
   ingresos: {
     id: string;
@@ -86,6 +86,7 @@ export function filasADatos(f: Filas, mes: Mes): Datos {
       nombre: c.nombre,
       orden: c.orden,
       techo: techoVigente(f.techos, c.id, mes),
+      icono: c.icono ?? null,
     })),
     ingresos: f.ingresos.map((i) => ({
       id: i.id,
@@ -199,7 +200,7 @@ export function prepararImportacion(d: Datos, miembrosHogar: Miembro[], mesActua
   const mesBase = meses.reduce((a, b) => (b < a ? b : a));
 
   return {
-    categorias: d.categorias.map((c) => ({ id: id(c.id), nombre: c.nombre, orden: c.orden })),
+    categorias: d.categorias.map((c) => ({ id: id(c.id), nombre: c.nombre, orden: c.orden, icono: c.icono ?? null })),
     techos: d.categorias.filter((c) => c.techo).map((c) => ({ categoriaId: id(c.id), mes: mesBase, monto: c.techo })),
     ingresos: d.ingresos.map((i) => ({ ...i, id: id(i.id), miembroId: quien(i.miembroId) })),
     tarjetas: (d.tarjetas ?? []).map((t) => ({ ...t, id: id(t.id), miembroId: quien(t.miembroId) })),

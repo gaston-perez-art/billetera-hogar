@@ -19,6 +19,8 @@ export interface Categoria {
   orden: number;
   /** Techo mensual. En la DB vive en `techos` por mes; en el POC es uno solo para todos los meses. */
   techo: number;
+  /** Ícono elegido (clave de `Iconos.tsx`). Sin elegir, se adivina por el nombre. */
+  icono?: string | null;
 }
 
 export interface Ingreso {

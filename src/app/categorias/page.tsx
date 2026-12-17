@@ -67,7 +67,7 @@ function CategoriasDeLosDos({ alAbrir }: { alAbrir: (id: string) => void }) {
                 aria-label={`Ver los gastos de ${categoria.nombre}`}
                 className="fila flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left"
               >
-                <IconoCategoria nombre={categoria.nombre} />
+                <IconoCategoria nombre={categoria.nombre} icono={categoria.icono} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium">{categoria.nombre}</span>
                   <span className={`mt-0.5 block text-[13px] leading-[18px] ${estado.alerta ? "font-semibold text-pasaste" : "text-tenue"}`}>{estado.texto}</span>
@@ -88,7 +88,7 @@ function CategoriasDeLosDos({ alAbrir }: { alAbrir: (id: string) => void }) {
               <FilaLista
                 key={e.categoria.id}
                 onClick={() => alAbrir(e.categoria.id)}
-                icono={<IconoCategoria nombre={e.categoria.nombre} />}
+                icono={<IconoCategoria nombre={e.categoria.nombre} icono={e.categoria.icono} />}
                 titulo={e.categoria.nombre}
                 bajada="Entró este mes"
                 valor={<MontoMovimiento monto={-e.monto} />}
@@ -151,7 +151,7 @@ function CategoriasDeUno({ alAbrir }: { alAbrir: (id: string) => void }) {
               <FilaLista
                 key={c.categoria.id}
                 onClick={() => alAbrir(c.categoria.id)}
-                icono={<IconoCategoria nombre={c.categoria.nombre} />}
+                icono={<IconoCategoria nombre={c.categoria.nombre} icono={c.categoria.icono} />}
                 titulo={c.categoria.nombre}
                 bajada={`${c.cantidad === 1 ? "1 gasto" : `${c.cantidad} gastos`}, ${Math.round(c.parte * 100)}% ${t.suyo}`}
                 valor={pesos(c.monto)}
@@ -189,7 +189,7 @@ function DetalleCategoria({ categoriaId, alCerrar }: { categoriaId: string | nul
       {c && (
         <>
           <div className="flex items-center gap-3">
-            <IconoCategoria nombre={c.categoria.nombre} tamano="lg" />
+            <IconoCategoria nombre={c.categoria.nombre} icono={c.categoria.icono} tamano="lg" />
             <div className="min-w-0">
               <p className="truncate text-[20px] font-bold tracking-[-0.01em]">{c.categoria.nombre}</p>
               <p className={`text-[14px] ${!soloYo && estado?.alerta ? "font-semibold text-pasaste" : "text-tenue"}`}>

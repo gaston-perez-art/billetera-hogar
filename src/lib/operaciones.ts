@@ -152,6 +152,11 @@ export function renombrarCategoria(d: Datos, categoriaId: string, nombre: string
   return { ...d, categorias: d.categorias.map((x) => (x.id === categoriaId ? { ...x, nombre: limpio } : x)) };
 }
 
+/** Cambiar el ícono de una categoría (null vuelve al que se adivina por el nombre). */
+export function cambiarIconoCategoria(d: Datos, categoriaId: string, icono: string | null): Datos {
+  return { ...d, categorias: d.categorias.map((x) => (x.id === categoriaId ? { ...x, icono } : x)) };
+}
+
 /**
  * Ids de un ingreso y de sus versiones anteriores (mismo miembro, mismo nombre, que se repite):
  * al cambiar el sueldo se abre una versión nueva; el nombre se cambia en todas para que no queden dos.

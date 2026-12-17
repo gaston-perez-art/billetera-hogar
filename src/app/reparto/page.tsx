@@ -300,7 +300,7 @@ function ListaCategorias({ categorias }: { categorias: EstadisticasPersona["cate
       <ul ref={lista} className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {categorias.map((c) => (
           <li key={c.categoria.id} className="flex items-center gap-2 py-1">
-            <IconoCategoria nombre={c.categoria.nombre} tamano="sm" />
+            <IconoCategoria nombre={c.categoria.nombre} icono={c.categoria.icono} tamano="sm" />
             <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{c.categoria.nombre}</span>
             <span className="w-9 shrink-0 text-right text-[13px] text-tenue tabular-nums">{c.parte < 0.01 ? "<1%" : `${Math.round(c.parte * 100)}%`}</span>
             <span className="min-w-[4.5rem] shrink-0 text-right text-[15px] font-semibold tabular-nums">{pesos(c.monto)}</span>

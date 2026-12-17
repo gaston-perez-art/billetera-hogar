@@ -5,7 +5,8 @@
 // desde abajo con el monto grande y formato mientras se escribe.
 
 import { useEffect, useState } from "react";
-import { Icono, ICONOS } from "@/components/Iconos";
+import { Icono, IconoCategoria, ICONOS } from "@/components/Iconos";
+import { ElegirIcono } from "@/components/ElegirIcono";
 import { Boton, CampoMonto, CampoNombre, Contador, Encabezado, estiloBoton, FilaDeslizable, Hoja, Interruptor, Seccion } from "@/components/ui";
 import { deBajaEn, ingresoVigente } from "@/lib/calculos";
 import { diasDelMes, fechaCorta, fechaEnMes, hoy, nombreMes, pesos, sumarMeses } from "@/lib/formato";
@@ -98,6 +99,7 @@ export default function Ajustes() {
           {categorias.map((c) => (
             <Fila
               key={c.id}
+              icono={<IconoCategoria nombre={c.nombre} icono={c.icono} tamano="sm" />}
               titulo={c.nombre}
               bajada={c.nombre === "Deuda" ? "Más las cuotas de deuda del mes" : undefined}
               valor={c.techo > 0 ? pesos(c.techo) : "Sin techo"}
@@ -204,8 +206,10 @@ function Fila({
   bajada,
   valor,
   tenue = false,
+  icono,
   onClick,
 }: {
+  icono?: React.ReactNode;
   titulo: string;
   bajada?: string;
   valor: string;
@@ -214,6 +218,7 @@ function Fila({
 }) {
   return (
     <button onClick={onClick} className="fila flex min-h-14 w-full items-center gap-3 px-5 py-2.5 text-left">
+      {icono}
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[15px] font-medium ${tenue ? "text-tenue" : ""}`}>{titulo}</span>
         {bajada && <span className="mt-0.5 block truncate text-[13px] text-tenue">{bajada}</span>}
@@ -230,12 +235,12 @@ function Vacio({ texto }: { texto: string }) {
 
 /** Hoja para editar un ingreso, un techo o un pago fijo. Guarda al tocar Guardar. */
 function HojaEdicion({ edicion, alCerrar }: { edicion: Edicion | null; alCerrar: () => void }) {
-  const { datos, mes, modo, actualizarIngreso, actualizarTecho, actualizarPagoFijo, agregarPagoFijo, renombrarCategoria, renombrarIngreso } = useBilletera();
+  const { datos, mes, modo, actualizarIngreso, actualizarTecho, actualizarPagoFijo, agregarPagoFijo, renombrarCategoria, renombrarIngreso, cambiarIconoCategoria } = useBilletera();
   const ingreso = edicion?.tipo === "ingreso" ? datos.ingresos.find((i) => i.id === edicion.id) : undefined;
   const categoria = edicion?.tipo === "techo" ? datos.categorias.find((c) => c.id === edicion.id) : undefined;
   const pago = edicion?.tipo === "pago" ? datos.pagosFijos.find((p) => p.id === edicion.id) : undefined;
   const nuevoPago = edicion?.tipo === "nuevoPago";
-  const titulo = ingreso ? "Editar ingreso" : categoria ? "Editar techo" : nuevoPago ? "Nuevo pago fijo" : "Editar pago fijo";
+  const titulo = ingreso ? "Editar ingreso" : categoria ? "Editar categoría" : nuevoPago ? "Nuevo pago fijo" : "Editar pago fijo";
 
   return (
     <Hoja abierta={edicion !== null} alCerrar={alCerrar} titulo={titulo} mostrarTitulo>
@@ -266,6 +271,7 @@ function HojaEdicion({ edicion, alCerrar }: { edicion: Edicion | null; alCerrar:
           montoInicial={ingreso?.monto ?? categoria?.techo ?? 0}
           nombreInicial={ingreso?.concepto ?? categoria?.nombre ?? ""}
           etiquetaNombre={ingreso ? "Nombre" : "Categoría"}
+          iconoInicial={categoria ? (categoria.icono ?? null) : undefined}
           nombreFijo={
             categoria && CATEGORIAS_FIJAS.includes(categoria.nombre)
               ? "Este nombre no se cambia: la app lo usa para sus cuentas."
@@ -282,7 +288,7 @@ function HojaEdicion({ edicion, alCerrar }: { edicion: Edicion | null; alCerrar:
                     : "Poné 0 para dejarla sin techo."
                 : ""
           }
-          alGuardar={(monto, nombre) => {
+          alGuardar={(monto, nombre, icono) => {
             if (ingreso) {
               if (nombre !== ingreso.concepto) renombrarIngreso(ingreso.id, nombre);
               if (monto !== ingreso.monto) actualizarIngreso(ingreso.id, monto);
@@ -290,6 +296,7 @@ function HojaEdicion({ edicion, alCerrar }: { edicion: Edicion | null; alCerrar:
             if (categoria) {
               if (nombre !== categoria.nombre) renombrarCategoria(categoria.id, nombre);
               if (monto !== categoria.techo) actualizarTecho(categoria.id, monto);
+              if (icono !== undefined && icono !== (categoria.icono ?? null)) cambiarIconoCategoria(categoria.id, icono);
             }
             alCerrar();
           }}
@@ -303,6 +310,7 @@ function Formulario({
   montoInicial,
   nombreInicial,
   etiquetaNombre,
+  iconoInicial,
   nombreFijo,
   ayuda,
   alGuardar,
@@ -310,15 +318,18 @@ function Formulario({
   montoInicial: number;
   nombreInicial: string;
   etiquetaNombre: string;
+  /** Solo en categorías: el ícono guardado (null = automático). Sin esto no se muestra. */
+  iconoInicial?: string | null;
   /** Si viene, el nombre no se puede cambiar y se explica por qué. */
   nombreFijo?: string;
   ayuda: string;
-  alGuardar: (monto: number, nombre: string) => void;
+  alGuardar: (monto: number, nombre: string, icono?: string | null) => void;
 }) {
   const [monto, setMonto] = useState(montoInicial);
   const [nombre, setNombre] = useState(nombreInicial);
+  const [icono, setIcono] = useState(iconoInicial);
   const valido = nombre.trim() !== "";
-  const guardar = () => valido && alGuardar(monto, nombre.trim());
+  const guardar = () => valido && alGuardar(monto, nombre.trim(), icono);
 
   return (
     <form
@@ -328,6 +339,11 @@ function Formulario({
       }}
     >
       <CampoNombre etiqueta={etiquetaNombre} valor={nombre} onCambio={setNombre} fijo={nombreFijo} />
+      {iconoInicial !== undefined && (
+        <div className="mt-4">
+          <ElegirIcono nombre={nombre} valor={icono ?? null} onCambio={setIcono} />
+        </div>
+      )}
       <p className="mt-4 text-[14px] leading-5 text-tenue">{ayuda}</p>
       <div className="py-8">
         <CampoMonto valor={monto} onCambio={setMonto} onEnter={guardar} lapiz />

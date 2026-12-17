@@ -32,6 +32,8 @@ export interface Billetera {
   actualizarPagoFijo: (pagoFijoId: string, cambios: CambiosPagoFijo) => void;
   /** Cambiar el nombre. No toca montos ni el pasado (los gastos siguen la categoría por id). */
   renombrarCategoria: (categoriaId: string, nombre: string) => void;
+  /** Ícono de la categoría, para los dos. null vuelve al que se adivina por el nombre. */
+  cambiarIconoCategoria: (categoriaId: string, icono: string | null) => void;
   renombrarIngreso: (ingresoId: string, concepto: string) => void;
   /** Pago fijo nuevo, desde el mes elegido (los meses anteriores no cambian). */
   agregarPagoFijo: (nuevo: NuevoPagoFijo) => void;

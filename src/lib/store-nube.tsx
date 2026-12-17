@@ -339,6 +339,12 @@ function Hogar({ sb, miembro, email, children }: { sb: SupabaseClient; miembro: 
           () => sb.from("categorias").update({ nombre: nombre.trim() }).eq("id", categoriaId),
         ),
 
+      cambiarIconoCategoria: (categoriaId, icono) =>
+        ejecutar(
+          (d) => op.cambiarIconoCategoria(d, categoriaId, icono),
+          () => sb.from("categorias").update({ icono }).eq("id", categoriaId),
+        ),
+
       renombrarIngreso: (ingresoId, concepto) => {
         const ids = op.versionesIngreso(datos, ingresoId);
         ejecutar(

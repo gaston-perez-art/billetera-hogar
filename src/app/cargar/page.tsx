@@ -6,7 +6,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Icono, IconoCategoria, ICONOS } from "@/components/Iconos";
+import { categoriaCoincide, Icono, IconoCategoria, ICONOS, normalizar } from "@/components/Iconos";
 import { Boton, Hoja, Interruptor, MontoGrande, TarjetaLista } from "@/components/ui";
 import { leerCargaRapida } from "@/lib/rapido";
 import { CATEGORIA_COMPENSACION } from "@/lib/calculos";
@@ -80,6 +80,7 @@ export default function Cargar() {
   }, [paso]);
   const [creando, setCreando] = useState(false);
   const [nombreNueva, setNombreNueva] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const contenedor = useRef<HTMLElement>(null);
   const [entraPlata, setEntraPlata] = useState(false);
   const [categoriaId, setCategoriaId] = useState<string | null>(null);
@@ -100,15 +101,24 @@ export default function Cargar() {
     e.preventDefault();
     const nombre = nombreNueva.trim();
     if (!nombre) return;
-    const existente = datos.categorias.find((c) => c.nombre.toLowerCase() === nombre.toLowerCase());
-    setCategoriaId(existente?.id ?? agregarCategoria(nombre));
+    // Sin tildes ni mayúsculas: "Peluqueria" y "Peluquería" son la misma.
+    const existente = datos.categorias.find((c) => normalizar(c.nombre) === normalizar(nombre));
+    elegir(existente?.id ?? agregarCategoria(nombre));
     setCreando(false);
     setNombreNueva("");
+  }
+
+  function elegir(id: string) {
+    setCategoriaId(id);
+    setBusqueda("");
     setPaso("detalle");
   }
   const categoria = datos.categorias.find((c) => c.id === categoriaId);
   // Compensación la usa solo el cierre del mes: no se elige al cargar.
   const categorias = [...datos.categorias].filter((c) => c.nombre !== CATEGORIA_COMPENSACION).sort((a, b) => a.orden - b.orden);
+  const encontradas = categorias.filter((c) => categoriaCoincide(c, busqueda));
+  // Al crear una: las que ya existen y se parecen, para no tener dos iguales.
+  const parecidas = nombreNueva.trim().length >= 3 ? categorias.filter((c) => categoriaCoincide(c, nombreNueva.trim())).slice(0, 4) : [];
   const titulos: Record<Paso, string> = {
     monto: entraPlata ? "¿Cuánta plata entró?" : "¿Cuánto gastaste?",
     categoria: "¿En qué?",
@@ -186,31 +196,59 @@ export default function Cargar() {
       )}
 
       {paso === "categoria" && (
+        <>
+        <label className="mt-5 flex h-12 items-center gap-2 rounded-full bg-relleno px-4">
+          <Icono trazo={ICONOS.buscar} className="size-5 shrink-0 text-tenue" />
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && encontradas.length === 1) elegir(encontradas[0].id);
+            }}
+            placeholder="Buscar categoría"
+            aria-label="Buscar categoría"
+            enterKeyHint="search"
+            className="min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-sutil"
+          />
+          {busqueda && (
+            <button type="button" onClick={() => setBusqueda("")} aria-label="Borrar la búsqueda" className="grid size-7 place-items-center rounded-full text-tenue">
+              <Icono trazo={ICONOS.cerrar} className="size-4" />
+            </button>
+          )}
+        </label>
+        {busqueda && encontradas.length === 0 && (
+          <p className="mt-6 px-1 text-[15px] text-tenue">No hay ninguna categoría con «{busqueda.trim()}».</p>
+        )}
         <ul className="mt-6 grid grid-cols-4 gap-x-1 gap-y-5 pb-[max(env(safe-area-inset-bottom),2rem)]">
-          {categorias.map((c) => (
+          {encontradas.map((c) => (
             <li key={c.id}>
               <button
-                onClick={() => {
-                  setCategoriaId(c.id);
-                  setPaso("detalle");
-                }}
+                onClick={() => elegir(c.id)}
                 aria-pressed={c.id === categoriaId}
                 className="flex w-full flex-col items-center gap-2 rounded-xl py-1 text-center active:bg-relleno"
               >
-                <IconoCategoria nombre={c.nombre} tamano="lg" />
+                <IconoCategoria nombre={c.nombre} icono={c.icono} tamano="lg" />
                 <span className="text-[12px] font-medium leading-[15px]">{c.nombre}</span>
               </button>
             </li>
           ))}
           <li>
-            <button onClick={() => setCreando(true)} className="flex w-full flex-col items-center gap-2 rounded-xl py-1 text-center active:bg-relleno">
+            <button
+              onClick={() => {
+                setNombreNueva(busqueda.trim());
+                setCreando(true);
+              }}
+              className="flex w-full flex-col items-center gap-2 rounded-xl py-1 text-center active:bg-relleno"
+            >
               <span className="grid size-14 place-items-center rounded-full border-[1.5px] border-dashed border-sutil text-marca">
                 <Icono trazo={ICONOS.mas} className="size-6" />
               </span>
-              <span className="text-[12px] font-semibold leading-[15px] text-marca">Nueva</span>
+              <span className="text-[12px] font-semibold leading-[15px] text-marca">{busqueda.trim() && encontradas.length === 0 ? "Crearla" : "Nueva"}</span>
             </button>
           </li>
         </ul>
+        </>
       )}
 
       {paso === "detalle" && (
@@ -234,7 +272,7 @@ export default function Cargar() {
                 aria-label="Cambiar la categoría"
                 className="mx-auto mt-3 flex items-center gap-2 rounded-full bg-relleno py-1 pl-1 pr-3"
               >
-                <IconoCategoria nombre={categoria.nombre} entra={entraPlata} />
+                <IconoCategoria nombre={categoria.nombre} icono={categoria.icono} entra={entraPlata} />
                 <span className="text-[15px] font-medium">{entraPlata ? `Entra en ${categoria.nombre}` : categoria.nombre}</span>
                 <Icono trazo={ICONOS.lapiz} className="size-4 text-sutil" />
               </button>
@@ -299,6 +337,28 @@ export default function Cargar() {
             maxLength={30}
             className="mt-4 h-[52px] w-full rounded-full bg-relleno px-5 text-[16px] font-medium outline-none placeholder:text-sutil"
           />
+          {parecidas.length > 0 && (
+            <div className="mt-4">
+              <p className="px-1 text-[13px] text-tenue">¿Era alguna de estas? Ya existen:</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {parecidas.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setCreando(false);
+                      setNombreNueva("");
+                      elegir(c.id);
+                    }}
+                    className="flex h-10 items-center gap-2 rounded-full bg-relleno pl-1 pr-4 text-[15px] font-medium"
+                  >
+                    <IconoCategoria nombre={c.nombre} icono={c.icono} tamano="sm" />
+                    {c.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <Boton type="submit" disabled={!nombreNueva.trim()} className="mt-5">
             Crear y usar
           </Boton>

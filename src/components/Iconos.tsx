@@ -1,6 +1,8 @@
 // Íconos de línea propios (24×24, trazo 1.6). Todos en el mismo tono: la categoría
 // se reconoce por la forma, no por el color.
 
+import { BIBLIOTECA_ICONOS, type IconoDeCategoria } from "./bibliotecaIconos";
+
 type Trazo = string | string[];
 
 const TRAZOS: Record<string, Trazo> = {
@@ -50,7 +52,7 @@ const CATEGORIAS: Record<string, keyof typeof TRAZOS> = {
   compensacion: "compensacion",
 };
 
-function normalizar(nombre: string) {
+export function normalizar(nombre: string) {
   return nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
@@ -65,17 +67,97 @@ export function Icono({ trazo, className = "size-5" }: { trazo: Trazo; className
   );
 }
 
+/** Íconos propios que se pueden elegir, con su nombre para el buscador. */
+const PROPIOS_ELEGIBLES: { clave: keyof typeof TRAZOS; nombre: string; palabras: string[] }[] = [
+  { clave: "super", nombre: "Súper", palabras: ["super", "comida"] },
+  { clave: "delivery", nombre: "Delivery", palabras: ["delivery", "pedidos", "rappi"] },
+  { clave: "nafta", nombre: "Nafta", palabras: ["nafta", "transporte"] },
+  { clave: "uber", nombre: "Auto", palabras: ["uber", "auto"] },
+  { clave: "casa", nombre: "Casa", palabras: ["casa", "servicios", "alquiler"] },
+  { clave: "izan", nombre: "Hijo", palabras: ["izan", "hijo", "nene"] },
+  { clave: "santino", nombre: "Mochila", palabras: ["santino", "mochila"] },
+  { clave: "chicos", nombre: "Chicos", palabras: ["chicos", "hijos"] },
+  { clave: "entrenamientos", nombre: "Entrenamiento", palabras: ["entrenamiento", "gimnasio"] },
+  { clave: "salud", nombre: "Corazón", palabras: ["salud"] },
+  { clave: "personal", nombre: "Persona", palabras: ["personal"] },
+  { clave: "deuda", nombre: "Deuda", palabras: ["deuda", "cuotas"] },
+  { clave: "salidas", nombre: "Copa", palabras: ["salidas", "copa", "trago"] },
+  { clave: "jardin", nombre: "Jardín", palabras: ["jardin", "escuela"] },
+  { clave: "seguro", nombre: "Escudo", palabras: ["seguro"] },
+  { clave: "ahorro", nombre: "Chanchito", palabras: ["ahorro"] },
+  { clave: "banco", nombre: "Banco", palabras: ["banco"] },
+  { clave: "otros", nombre: "Otros", palabras: ["otros", "varios"] },
+];
+
+/** Todo lo que se puede elegir como ícono de categoría: los propios primero, después la biblioteca. */
+export const ICONOS_ELEGIBLES: IconoDeCategoria[] = [
+  ...PROPIOS_ELEGIBLES.map((i) => ({ ...i, trazo: ([] as string[]).concat(TRAZOS[i.clave]) })),
+  ...BIBLIOTECA_ICONOS,
+];
+
+const PORCLAVE = new Map(ICONOS_ELEGIBLES.map((i) => [i.clave, i.trazo]));
+
+/** Palabras sueltas, sin tildes ni mayúsculas: "Ropa Jime zara" → ["ropa", "jime", "zara"]. */
+export function palabrasDe(texto: string): string[] {
+  return normalizar(texto).split(/[^a-z0-9ñ]+/).filter(Boolean);
+}
+
+/**
+ * El ícono de una categoría: el elegido; si no, el de su nombre (las de siempre); si no, el
+ * primero de la biblioteca con una palabra del nombre ("Peluqueria" → tijera). Sin nada, null.
+ */
+export function iconoDeCategoria(nombre: string, icono?: string | null): string | null {
+  if (icono && PORCLAVE.has(icono)) return icono;
+  const propio = CATEGORIAS[normalizar(nombre)];
+  if (propio) return propio;
+  const palabras = palabrasDe(nombre);
+  const hallado = BIBLIOTECA_ICONOS.find((i) => i.palabras.some((p) => palabras.includes(p)));
+  return hallado?.clave ?? null;
+}
+
+/**
+ * ¿La categoría coincide con lo buscado? Por su nombre ("pelu" → Peluquería) o por las palabras
+ * de su ícono ("corte" → Peluquería, "netflix" → la del ícono de streaming).
+ */
+export function categoriaCoincide(c: { nombre: string; icono?: string | null }, texto: string): boolean {
+  const q = normalizar(texto);
+  if (!q) return true;
+  if (normalizar(c.nombre).includes(q)) return true;
+  if (q.length < 3) return false;
+  const clave = iconoDeCategoria(c.nombre, c.icono);
+  const icono = ICONOS_ELEGIBLES.find((i) => i.clave === clave);
+  return !!icono?.palabras.some((p) => p.startsWith(q));
+}
+
+/** Buscar íconos por nombre o palabra clave ("pelo", "nafta", "regalo"). */
+export function buscarIconos(texto: string): IconoDeCategoria[] {
+  const q = normalizar(texto);
+  if (!q) return ICONOS_ELEGIBLES;
+  return ICONOS_ELEGIBLES.filter((i) => normalizar(i.nombre).includes(q) || i.palabras.some((p) => p.startsWith(q)));
+}
+
 /**
  * Círculo con borde fino y el ícono en línea, sin relleno (como MP): liviano a la vista.
- * Lo que entra lleva el ícono en verde. Si no conoce la categoría, muestra la inicial.
+ * Lo que entra lleva el ícono en verde. Sin ícono elegido ni adivinado, muestra la inicial.
  */
-export function IconoCategoria({ nombre, tamano = "md", entra = false }: { nombre: string; tamano?: "sm" | "md" | "lg"; entra?: boolean }) {
-  const clave = entra ? "entra" : CATEGORIAS[normalizar(nombre)];
+export function IconoCategoria({
+  nombre,
+  icono,
+  tamano = "md",
+  entra = false,
+}: {
+  nombre: string;
+  icono?: string | null;
+  tamano?: "sm" | "md" | "lg";
+  entra?: boolean;
+}) {
+  const clave = entra ? "entra" : iconoDeCategoria(nombre, icono);
+  const trazo = clave ? (clave in TRAZOS ? TRAZOS[clave] : PORCLAVE.get(clave)) : undefined;
   const caja = tamano === "lg" ? "size-14" : tamano === "sm" ? "size-8" : "size-11";
   return (
     <span className={`grid shrink-0 place-items-center rounded-full border-[1.5px] border-linea ${entra ? "text-queda" : "text-texto"} ${caja}`}>
-      {clave ? (
-        <Icono trazo={TRAZOS[clave]} className={tamano === "lg" ? "size-6" : tamano === "sm" ? "size-4" : "size-5"} />
+      {trazo ? (
+        <Icono trazo={trazo} className={tamano === "lg" ? "size-6" : tamano === "sm" ? "size-4" : "size-5"} />
       ) : (
         <span className={`${tamano === "sm" ? "text-[13px]" : "text-[15px]"} font-semibold`}>{nombre.charAt(0).toUpperCase()}</span>
       )}
@@ -101,6 +183,7 @@ export const ICONOS = {
   pagos: ["M4 6h16v14H4z", "M4 10h16M9 3v5M15 3v5"],
   reparto: ["M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3"],
   check: "M5 12.5l4.5 4.5L19 7",
+  buscar: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z", "M20 20l-4-4"],
   ojo: ["M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
   ojoTachado: ["M3 3l18 18", "M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.5-1.1", "M9.9 9.9a3 3 0 0 0 4.2 4.2"],
   // Exportar: la flecha sale de la bandeja. Importar: entra.
