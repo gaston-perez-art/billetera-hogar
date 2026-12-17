@@ -282,18 +282,17 @@ function DetalleCategoria({ categoriaId, alCerrar }: { categoriaId: string | nul
 
 
 /**
- * El estado de una categoría con palabras, en lugar de una barra. Si tiene pagos fijos
- * sin pagar, lo dice: esa plata ya está comprometida y no cuenta como libre.
+ * La segunda línea de cada categoría: cuánto gastaron contra lo que se propusieron, en una frase
+ * que se entiende sin saber qué es un techo ("Gastaron $153.000 de $150.000"). En rojo si se
+ * pasaron o si lo que queda no alcanza para los pagos fijos que faltan.
  */
 function estadoCategoria(gastado: number, techo: number, pendiente: number): { texto: string; alerta: boolean } {
-  const fijos = pendiente > 0 ? `, reservado ${pesos(pendiente)} para fijos` : "";
-  if (techo <= 0) return { texto: `${pesos(gastado, { ceroComoGuion: false })} gastado, sin techo`, alerta: false };
-  if (gastado > techo) return { texto: `Te pasaste ${pesos(gastado - techo)} del techo`, alerta: true };
-  if (techo - gastado < pendiente) return { texto: `No alcanza para los pagos fijos que faltan`, alerta: true };
-  const uso = Math.round((gastado / techo) * 100);
-  if (gastado <= 0) return { texto: `Sin gastos todavía${fijos}`, alerta: false };
-  if (uso >= 80) return { texto: `Ojo, usaron el ${uso}%${fijos}`, alerta: false };
-  return { texto: pendiente > 0 ? `Usaron el ${uso}%${fijos}` : `Usaron el ${uso}% de ${pesos(techo)}`, alerta: false };
+  const g = pesos(gastado, { ceroComoGuion: false });
+  if (techo <= 0) return { texto: gastado > 0 ? `Gastaron ${g}, sin límite` : "Sin gastos ni límite", alerta: false };
+  if (gastado > techo) return { texto: `Gastaron ${g} de ${pesos(techo)}`, alerta: true };
+  if (techo - gastado < pendiente) return { texto: `Faltan ${pesos(pendiente)} de fijos y no alcanza`, alerta: true };
+  if (gastado <= 0) return { texto: pendiente > 0 ? `Faltan ${pesos(pendiente)} de fijos` : `Sin gastos, límite ${pesos(techo)}`, alerta: false };
+  return { texto: pendiente > 0 ? `Gastaron ${g} de ${pesos(techo)}, faltan fijos` : `Gastaron ${g} de ${pesos(techo)}`, alerta: false };
 }
 
 /**
