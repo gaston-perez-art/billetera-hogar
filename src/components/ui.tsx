@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icono, ICONOS } from "@/components/Iconos";
 import { alTocar } from "@/components/Tactil";
 import { mesDe, hoy, montoATexto, montoEnVivo, nombreMes, pesos, sumarMeses } from "@/lib/formato";
@@ -450,8 +451,35 @@ export function MontoQueda({ monto, className = "" }: { monto: number; className
 }
 
 /**
- * Hoja que sube desde abajo, para detalles y para editar. Baja suave al cerrarse.
- * Con `mostrarTitulo`, el título va arriba de la hoja.
+ * Mientras haya una hoja o un aviso abierto, la pantalla de atrás no se desliza (en iPhone, si no,
+ * al deslizar la hoja se movía el fondo y parecía trabada). Cuenta las abiertas por si hay dos.
+ */
+let abiertasBloqueando = 0;
+function useFondoQuieto(activo: boolean) {
+  useEffect(() => {
+    if (!activo) return;
+    abiertasBloqueando++;
+    const html = document.documentElement;
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      abiertasBloqueando--;
+      if (abiertasBloqueando === 0) {
+        html.style.overflow = "";
+        document.body.style.overflow = "";
+      }
+    };
+  }, [activo]);
+}
+
+/** Por encima de todo, fuera de la pantalla: así un transform de la transición no la corre. */
+function EnElCuerpo({ children }: { children: React.ReactNode }) {
+  return typeof document === "undefined" ? null : createPortal(children, document.body);
+}
+
+/**
+ * Hoja que sube desde abajo. Se cierra con la X, tocando afuera, con Escape o bajándola con el
+ * dedo desde arriba (la rayita, el título o, si la hoja está arriba de todo, desde cualquier lado).
  */
 export function Hoja({
   abierta,
@@ -471,6 +499,9 @@ export function Hoja({
   // Guarda el último contenido para que no desaparezca mientras la hoja baja.
   const ultimo = useRef(children);
   if (abierta) ultimo.current = children;
+  const hoja = useRef<HTMLDivElement>(null);
+  const arrastre = useRef<{ y: number; dy: number } | null>(null);
+  useFondoQuieto(montada);
 
   useEffect(() => {
     if (abierta) {
@@ -494,20 +525,70 @@ export function Hoja({
     return () => window.removeEventListener("keydown", tecla);
   }, [abierta, alCerrar]);
 
+  // Bajar con el dedo: solo si la hoja está arriba de todo (si no, el dedo desliza el contenido).
+  const empezar = (e: React.TouchEvent) => {
+    if ((hoja.current?.scrollTop ?? 0) > 0) return;
+    arrastre.current = { y: e.touches[0].clientY, dy: 0 };
+  };
+  const mover = (e: React.TouchEvent) => {
+    const a = arrastre.current;
+    const el = hoja.current;
+    if (!a || !el) return;
+    const dy = e.touches[0].clientY - a.y;
+    if (dy <= 0 || el.scrollTop > 0) {
+      a.dy = 0;
+      el.style.transform = "";
+      return;
+    }
+    a.dy = dy;
+    el.style.transition = "none";
+    el.style.transform = `translateY(${dy}px)`;
+  };
+  const soltar = () => {
+    const a = arrastre.current;
+    const el = hoja.current;
+    arrastre.current = null;
+    if (!a || !el) return;
+    el.style.transition = "transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+    if (a.dy > 90) {
+      el.style.transform = "translateY(100%)";
+      alCerrar();
+    } else el.style.transform = "";
+  };
+
   if (!montada) return null;
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={titulo}>
-      <button className={`velo absolute inset-0 bg-black/40 ${saliendo ? "velo-sale" : "velo-entra"}`} aria-label="Cerrar" onClick={alCerrar} />
-      <div
-        className={`relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] superficie px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-2.5 shadow-hoja ${
-          saliendo ? "hoja-sale" : "hoja-entra"
-        }`}
-      >
-        <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-linea" />
-        {mostrarTitulo && <h2 className="mb-4 text-[20px] font-bold tracking-[-0.01em]">{titulo}</h2>}
-        {abierta ? children : ultimo.current}
+    <EnElCuerpo>
+      <div className="fixed inset-0 z-40 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={titulo}>
+        <button className={`velo absolute inset-0 bg-black/40 ${saliendo ? "velo-sale" : "velo-entra"}`} aria-label="Cerrar" tabIndex={-1} onClick={alCerrar} />
+        <div
+          ref={hoja}
+          onTouchStart={empezar}
+          onTouchMove={mover}
+          onTouchEnd={soltar}
+          onTouchCancel={soltar}
+          className={`relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] superficie px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-hoja ${
+            saliendo ? "hoja-sale" : "hoja-entra"
+          }`}
+        >
+          <div className="sticky top-0 z-10 -mx-5 mb-2 rounded-t-[28px] bg-tarjeta px-5 pb-2 pt-2.5">
+            <div className="mx-auto h-1 w-9 rounded-full bg-linea" />
+            <div className="mt-2 flex min-h-9 items-center gap-3">
+              {mostrarTitulo ? <h2 className="min-w-0 flex-1 text-[20px] font-bold tracking-[-0.01em]">{titulo}</h2> : <span className="flex-1" />}
+              <button
+                type="button"
+                onClick={alCerrar}
+                aria-label="Cerrar"
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-relleno text-tenue"
+              >
+                <Icono trazo={ICONOS.cerrar} className="size-[18px]" />
+              </button>
+            </div>
+          </div>
+          {abierta ? children : ultimo.current}
+        </div>
       </div>
-    </div>
+    </EnElCuerpo>
   );
 }
 
@@ -532,6 +613,7 @@ export function Modal({
   const [saliendo, setSaliendo] = useState(false);
   const ultimo = useRef(children);
   if (abierta) ultimo.current = children;
+  useFondoQuieto(montada);
 
   useEffect(() => {
     if (abierta) {
@@ -557,6 +639,7 @@ export function Modal({
 
   if (!montada) return null;
   return (
+    <EnElCuerpo>
     <div className="fixed inset-0 z-50 grid place-items-center px-5" role="dialog" aria-modal="true" aria-label={titulo}>
       <button className={`velo absolute inset-0 bg-black/45 ${saliendo ? "velo-sale" : "velo-entra"}`} aria-label="Cerrar" tabIndex={-1} onClick={alCerrar} />
       <div className={`relative w-full max-w-[360px] overflow-hidden rounded-[28px] superficie shadow-hoja ring-1 ring-linea ${saliendo ? "modal-sale" : "modal-entra"}`}>
@@ -571,6 +654,7 @@ export function Modal({
         <div className="px-6 pb-6 pt-5">{abierta ? children : ultimo.current}</div>
       </div>
     </div>
+    </EnElCuerpo>
   );
 }
 
