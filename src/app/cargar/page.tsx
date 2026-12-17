@@ -327,7 +327,7 @@ export default function Cargar() {
 
       <Hoja abierta={creando} alCerrar={() => setCreando(false)} titulo="Nueva categoría" mostrarTitulo>
         <form onSubmit={crearCategoria}>
-          <p className="text-[15px] text-tenue">La van a ver los dos. Le podés poner un techo después, en Ajustes.</p>
+          <p className="text-[15px] text-tenue">La ven los dos.</p>
           <input
             autoFocus
             value={nombreNueva}

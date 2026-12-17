@@ -686,7 +686,7 @@ function FormularioCompra({
         <div className="flex min-h-14 items-center justify-between gap-3 px-4">
           <span>
             <span className="block text-[15px] font-medium">Categoría</span>
-            <span className="block text-[13px] text-tenue">Se suma sola al techo de Deuda</span>
+            <span className="block text-[13px] text-tenue">Va sola a Deuda</span>
           </span>
           <span className="text-[15px] text-tenue">{deuda?.nombre ?? "Falta la categoría Deuda"}</span>
         </div>

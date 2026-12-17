@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icono, IconoCategoria, ICONOS } from "@/components/Iconos";
-import { Avatar, Cifras, Encabezado, MontoGrande, MontoQueda } from "@/components/ui";
+import { Avatar, Cifras, Encabezado, MontoGrande } from "@/components/ui";
 import { estadisticasPersona, ingresosDelMes, planMes, previstoPorTipo, repartoMes, type EstadisticasPersona, type RepartoMiembro } from "@/lib/calculos";
 import { fechaCorta, hoy, mesDe, nombreMes, pesos, sumarMeses } from "@/lib/formato";
 import { SaldoFijo } from "@/components/SaldoFijo";
@@ -82,15 +82,11 @@ export default function Reparto() {
       </SaldoFijo>
       <FilaCierre />
 
-      <p className="mx-5 mt-7 text-[13px] leading-5 text-tenue">Cada uno pone para la casa según lo que gana. Lo que sobra después de poner su parte es de cada uno.</p>
-
-      <main className="mt-5 space-y-4 px-5">
+      <main className="mt-7 space-y-4 px-5">
         {miembros.map((m) => (
           <TarjetaPersona
             key={m.miembroId}
             m={m}
-            fijos={fijos * m.proporcion}
-            variables={variables * m.proporcion}
             estadisticas={estadisticasPersona(datos, mes, m.miembroId, sumarMeses(mes, -1))}
             mesAnterior={nombreMes(sumarMeses(mes, -1)).split(" ")[0].toLowerCase()}
             mesActual={nombreMes(mes).split(" ")[0]}
@@ -108,22 +104,17 @@ export default function Reparto() {
  */
 function TarjetaPersona({
   m,
-  fijos,
-  variables,
   estadisticas,
   mesAnterior,
   mesActual,
   futuro,
 }: {
   m: RepartoMiembro;
-  fijos: number;
-  variables: number;
   estadisticas: EstadisticasPersona;
   mesAnterior: string;
   mesActual: string;
   futuro: boolean;
 }) {
-  const avance = m.leToca > 0 ? Math.min(m.puso / m.leToca, 1) : 0;
   const d = Math.round(m.diferencia);
   const sobrante = Math.round(m.leQuedaPlan);
 
@@ -148,44 +139,23 @@ function TarjetaPersona({
         </span>
       </div>
 
-      <dl className="mt-5 space-y-2.5 text-[15px] tabular-nums">
-        <Renglon etiqueta="Le toca poner" valor={pesos(m.leToca)} fuerte />
-        <Renglon etiqueta="Fijos" valor={pesos(fijos)} sangria />
-        <Renglon etiqueta="Variables" valor={pesos(variables)} sangria />
-      </dl>
-
-      <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-linea pt-4 text-[15px]">
-        <span>
-          <span className="block text-tenue">Lleva puesto</span>
-          <span className="mt-0.5 block text-[13px] text-tenue">{Math.round(avance * 100)}% de lo que le toca</span>
-        </span>
-        <span className="font-semibold tabular-nums">{pesos(m.puso, { ceroComoGuion: false })}</span>
+      {/* Tres cifras y una frase: cuánto le toca, cuánto puso y cuánto le queda; abajo, qué falta. */}
+      <div className="mt-5 grid grid-cols-3 gap-2 text-center">
+        {[
+          { etiqueta: "Le toca poner", valor: pesos(m.leToca), clase: "" },
+          { etiqueta: "Puso", valor: pesos(m.puso, { ceroComoGuion: false }), clase: "" },
+          { etiqueta: sobrante >= 0 ? "Le queda" : "No le alcanza", valor: pesos(Math.abs(m.leQuedaPlan), { ceroComoGuion: false }), clase: sobrante >= 0 ? "text-marca" : "text-pasaste" },
+        ].map((c) => (
+          <div key={c.etiqueta} className="rounded-2xl bg-relleno px-2 py-3">
+            <p className="text-[12px] text-tenue">{c.etiqueta}</p>
+            <p className={`mt-1 text-[16px] font-bold tabular-nums ${c.clase}`}>{c.valor}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-marca-suave p-3.5">
-          <p className="text-[13px] text-tenue">{sobrante >= 0 ? `Queda para ${m.nombre}` : "No le alcanza"}</p>
-          <p className={`mt-1 text-[18px] font-bold tabular-nums ${sobrante >= 0 ? "text-marca" : "text-pasaste"}`}>{pesos(Math.abs(m.leQuedaPlan), { ceroComoGuion: false })}</p>
-          <p className="mt-0.5 text-[12px] leading-4 text-tenue">{sobrante >= 0 ? "Lo que gana menos su parte de la casa" : "Su parte de la casa supera lo que gana"}</p>
-        </div>
-        <div className="rounded-2xl bg-relleno p-3.5">
-          <p className="text-[13px] text-tenue">Tiene hoy</p>
-          <p className={`mt-1 text-[18px] font-bold tabular-nums ${Math.round(m.leQuedaReal) < 0 ? "text-pasaste" : ""}`}>{pesos(m.leQuedaReal, { ceroComoGuion: false })}</p>
-          <p className="mt-0.5 text-[12px] leading-4 text-tenue">Lo que le entró menos lo que ya puso</p>
-        </div>
-      </div>
-
-      <div className="mt-4 border-t border-linea pt-4">
-        <div className="flex items-center justify-between">
-          <span className="text-[15px] font-semibold">{d > 0 ? "Le falta poner" : d < 0 ? "Puso de más" : "Está al día"}</span>
-          <MontoQueda monto={m.diferencia} className="text-[17px] font-bold" />
-        </div>
-        {d < 0 && (
-          <p className="mt-1 text-[13px] leading-5 text-tenue">
-            Puso {pesos(-m.diferencia)} más que su parte: eso sale de lo que le queda para {m.nombre}. Al cerrar el mes, se compensa entre los dos.
-          </p>
-        )}
-      </div>
+      <p className={`mt-4 text-center text-[15px] font-semibold ${d < 0 ? "text-queda" : d > 0 ? "" : "text-tenue"}`}>
+        {d > 0 ? `Le falta poner ${pesos(m.diferencia)}` : d < 0 ? `Puso ${pesos(-m.diferencia)} de más, se compensa al cerrar el mes` : "Está al día"}
+      </p>
       </>
       }
       dorso={<EnQueGasta nombre={m.nombre} id={m.miembroId} e={estadisticas} mesAnterior={mesAnterior} mesActual={mesActual} futuro={futuro} />}
@@ -278,52 +248,6 @@ function EnQueGasta({
   );
 }
 
-/** Lista de categorías del dorso: entra en el alto que queda y, si sobra, se desliza adentro. */
-function ListaCategorias({ categorias }: { categorias: EstadisticasPersona["categorias"] }) {
-  const lista = useRef<HTMLUListElement>(null);
-  const [masAbajo, setMasAbajo] = useState(false);
-  useLayoutEffect(() => {
-    const el = lista.current;
-    if (!el) return;
-    const medir = () => setMasAbajo(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
-    medir();
-    const obs = new ResizeObserver(medir);
-    obs.observe(el);
-    el.addEventListener("scroll", medir, { passive: true });
-    return () => {
-      obs.disconnect();
-      el.removeEventListener("scroll", medir);
-    };
-  }, [categorias]);
-  return (
-    <div className="relative mt-2 flex min-h-0 flex-1 flex-col">
-      <ul ref={lista} className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {categorias.map((c) => (
-          <li key={c.categoria.id} className="flex items-center gap-2 py-1">
-            <IconoCategoria nombre={c.categoria.nombre} icono={c.categoria.icono} tamano="sm" />
-            <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{c.categoria.nombre}</span>
-            <span className="w-9 shrink-0 text-right text-[13px] text-tenue tabular-nums">{c.parte < 0.01 ? "<1%" : `${Math.round(c.parte * 100)}%`}</span>
-            <span className="min-w-[4.5rem] shrink-0 text-right text-[15px] font-semibold tabular-nums">{pesos(c.monto)}</span>
-          </li>
-        ))}
-      </ul>
-      {masAbajo && (
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-12 items-end justify-center bg-gradient-to-t from-tarjeta via-tarjeta/85 to-transparent">
-          <Icono trazo={ICONOS.adelante} className="size-4 rotate-90 text-tenue" />
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Renglon({ etiqueta, valor, fuerte = false, sangria = false }: { etiqueta: string; valor: string; fuerte?: boolean; sangria?: boolean }) {
-  return (
-    <div className={`flex items-baseline justify-between ${sangria ? "pl-3 text-[14px]" : ""}`}>
-      <dt className={fuerte ? "font-semibold" : "text-tenue"}>{etiqueta}</dt>
-      <dd className={fuerte ? "font-bold" : "text-tenue"}>{valor}</dd>
-    </div>
-  );
-}
 
 /** Avatar que se toca para cargar una foto. Se guarda con los datos del hogar: la ven los dos. */
 function FotoEditable({ id, nombre }: { id: string; nombre: string }) {
@@ -472,4 +396,42 @@ function Ingresos({ entra, miembros }: { entra: number; miembros: RepartoMiembro
 function listaDeFijos(conceptos: string[]): string {
   if (conceptos.length <= 3) return conceptos.length === 1 ? conceptos[0] : `${conceptos.slice(0, -1).join(", ")} y ${conceptos[conceptos.length - 1]}`;
   return `${conceptos.slice(0, 2).join(", ")} y ${conceptos.length - 2} más`;
+}
+
+/** Lista de categorías del dorso: entra en el alto que queda y, si sobra, se desliza adentro. */
+function ListaCategorias({ categorias }: { categorias: EstadisticasPersona["categorias"] }) {
+  const lista = useRef<HTMLUListElement>(null);
+  const [masAbajo, setMasAbajo] = useState(false);
+  useLayoutEffect(() => {
+    const el = lista.current;
+    if (!el) return;
+    const medir = () => setMasAbajo(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    el.addEventListener("scroll", medir, { passive: true });
+    return () => {
+      obs.disconnect();
+      el.removeEventListener("scroll", medir);
+    };
+  }, [categorias]);
+  return (
+    <div className="relative mt-2 flex min-h-0 flex-1 flex-col">
+      <ul ref={lista} className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {categorias.map((c) => (
+          <li key={c.categoria.id} className="flex items-center gap-2 py-1">
+            <IconoCategoria nombre={c.categoria.nombre} icono={c.categoria.icono} tamano="sm" />
+            <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{c.categoria.nombre}</span>
+            <span className="w-9 shrink-0 text-right text-[13px] text-tenue tabular-nums">{c.parte < 0.01 ? "<1%" : `${Math.round(c.parte * 100)}%`}</span>
+            <span className="min-w-[4.5rem] shrink-0 text-right text-[15px] font-semibold tabular-nums">{pesos(c.monto)}</span>
+          </li>
+        ))}
+      </ul>
+      {masAbajo && (
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-12 items-end justify-center bg-gradient-to-t from-tarjeta via-tarjeta/85 to-transparent">
+          <Icono trazo={ICONOS.adelante} className="size-4 rotate-90 text-tenue" />
+        </span>
+      )}
+    </div>
+  );
 }

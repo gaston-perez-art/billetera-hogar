@@ -20,6 +20,7 @@ import {
   MontoMovimiento,
   TarjetaLista,
 } from "@/components/ui";
+import { DeVuelta } from "@/components/DeVuelta";
 import { Recordatorio } from "@/components/Recordatorio";
 import { SaldoFijo } from "@/components/SaldoFijo";
 import {
@@ -86,6 +87,7 @@ export default function Inicio() {
   return (
     <>
       <Encabezado conVista />
+      <DeVuelta />
       {soloYo ? (
         <SaldoFijo monto={mios.gastado} etiqueta={`${t.gasto} este mes`}>
           <section className="mx-5 mt-4 rounded-3xl superficie px-5 pb-5 pt-6 text-center shadow-tarjeta ring-1 ring-linea">
@@ -261,7 +263,6 @@ function DetalleMovimiento({ movimiento: m, alCerrar }: { movimiento: Movimiento
         <Dato etiqueta={entra ? "La recibió" : "Pagó"} valor={pagador} />
         {m.medio && <Dato etiqueta="Medio de pago" valor={m.medio} />}
       </dl>
-      {dePagoFijo && <p className="mt-3 text-[13px] leading-5 text-tenue">Viene de un pago fijo: el monto nuevo queda como lo pagado este mes.</p>}
       <Boton type="submit" className="mt-6" disabled={!cambio || !valido}>
         Guardar cambios
       </Boton>
@@ -475,46 +476,24 @@ function CuentaDelMes({
       >
         <MontoGrande monto={saldo} className={`text-[40px] ${rojo(saldo)}`} />
         <p className="mt-2 text-[14px] text-tenue">Tienen hoy</p>
+        {/* Una sola frase que diga qué hacer; el resto está en "Ver la cuenta". */}
         {alcance && entra > 0 && (
           Math.round(alcance.teQueda) <= 0 ? (
-            <p className="mt-2 text-[14px] font-medium leading-5 text-pasaste">
-              Ya no alcanza para lo que falta del mes.
-            </p>
+            <p className="mt-3 text-[15px] font-medium leading-5 text-pasaste">No alcanza para lo que falta del mes</p>
           ) : (
             <>
-              <p className="mt-2 text-balance text-[15px] font-medium leading-5">
-                Para llegar a fin de mes: hasta {pesos(alcance.paraLlegar)} por día.
+              <p className="mt-3 text-balance text-[15px] font-medium leading-5">
+                Pueden gastar {pesos(alcance.paraLlegar)} por día hasta fin de mes
               </p>
-              {alcance.porDia > 0 && (
-                <p
-                  className={`mt-1 text-[13px] leading-5 ${Math.round(alcance.porDia) > Math.round(alcance.paraLlegar) ? "text-pasaste" : "text-queda"}`}
-                >
-                  Vienen gastando {pesos(alcance.porDia)} por día.
-                </p>
+              {Math.round(alcance.porDia) > Math.round(alcance.paraLlegar) && (
+                <p className="mt-1 text-[13px] leading-5 text-pasaste">Vienen gastando {pesos(alcance.porDia)}</p>
               )}
             </>
           )
         )}
 
-        {entra > 0 && (
-          <dl className="mt-5 grid grid-cols-2 divide-x divide-linea border-t border-linea pt-4">
-            <div className="px-2">
-              <dt className="text-[12px] text-tenue">Faltan pagar</dt>
-              <dd className="mt-0.5 text-[17px] font-semibold tabular-nums">
-                {pesos(faltan, { ceroComoGuion: false })}
-              </dd>
-            </div>
-            <div className="px-2">
-              <dt className="text-[12px] text-tenue">Te queda este mes</dt>
-              <dd className={`mt-0.5 text-[17px] font-semibold tabular-nums ${rojo(teQueda)}`}>
-                {pesos(teQueda, { ceroComoGuion: false })}
-              </dd>
-            </div>
-          </dl>
-        )}
-
         <span className="mt-4 flex items-center justify-center gap-1 text-[13px] font-semibold text-marca">
-          {abierta ? "Ocultar la cuenta" : "Ver la cuenta"}
+          {abierta ? "Ocultar" : "Ver la cuenta"}
           <Icono
             trazo={ICONOS.adelante}
             className={`size-4 transition-transform duration-200 ${abierta ? "-rotate-90" : "rotate-90"}`}
@@ -590,8 +569,8 @@ function CuentaDelMes({
                   <>
                     <p className="mt-5 text-[13px] leading-5 text-tenue">
                       {Math.round(sobrante) < 0
-                        ? `Los techos de las categorías suman ${pesos(-sobrante)} más de lo que entra, así que a ninguno le queda plata propia:`
-                        : "Para cada uno, después de poner su parte de la casa según los techos:"}
+                        ? `Los límites suman ${pesos(-sobrante)} más de lo que entra: no le queda nada a ninguno`
+                        : "Para cada uno, después de su parte de la casa"}
                     </p>
                     <dl className="mt-2 space-y-2.5 text-[15px] tabular-nums">
                       {personas.map((p) => (

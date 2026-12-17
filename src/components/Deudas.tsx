@@ -47,9 +47,6 @@ export function LoQueDeben() {
           ))}
         </>
       )}
-      <p className="px-4 pb-3 pt-2 text-[13px] leading-5 text-tenue">
-        Cuotas pagadas o no. Lo que resta cuenta desde {nombre}. Los préstamos en dólares van al último dólar que usaron; los UVA, con la última cuota.
-      </p>
     </Seccion>
   );
 }

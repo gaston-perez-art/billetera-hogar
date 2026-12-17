@@ -49,7 +49,7 @@ function CategoriasDeLosDos({ alAbrir }: { alAbrir: (id: string) => void }) {
               .map((c) => ({ id: c.categoria.id, nombre: c.categoria.nombre, icono: c.categoria.icono, monto: c.gastado }))}
           />
           <div className="mt-3 flex justify-between text-[14px] text-tenue">
-            <span className="tabular-nums">Techo {pesos(total.techo)}</span>
+            <span className="tabular-nums">Límite {pesos(total.techo)}</span>
             <span>
               Quedan <MontoQueda monto={plan.paraGastar} className="font-semibold" />
             </span>
@@ -103,7 +103,7 @@ function CategoriasDeLosDos({ alAbrir }: { alAbrir: (id: string) => void }) {
 
         {vacias.length > 0 && (
           <p className="px-5 text-[13px] leading-5 text-tenue">
-            Sin techo ni gastos este mes: {vacias.map((c) => c.categoria.nombre).join(", ")}.
+            Sin gastos este mes: {vacias.map((c) => c.categoria.nombre).join(", ")}.
           </p>
         )}
       </main>
@@ -134,7 +134,6 @@ function CategoriasDeUno({ alAbrir }: { alAbrir: (id: string) => void }) {
           <p className="mt-3 text-[14px] text-tenue">{g.cantidad === 1 ? "1 gasto" : `${g.cantidad} gastos`}</p>
         </Resumen>
       </SaldoFijo>
-      <p className="mx-5 mt-3 text-[13px] leading-5 text-tenue">{t.aclaracion} Los techos son de los dos: se ven en la vista de la pareja.</p>
 
       <main className="mt-6">
         {g.categorias.length === 0 ? (
@@ -207,7 +206,7 @@ function DetalleCategoria({ categoriaId, alCerrar }: { categoriaId: string | nul
                     ]
                   : [
                       { etiqueta: "Gastado", valor: pesos(c.gastado, { ceroComoGuion: false }) },
-                      { etiqueta: "Techo", valor: c.techo > 0 ? pesos(c.techo) : "Sin techo" },
+                      { etiqueta: "Límite", valor: c.techo > 0 ? pesos(c.techo) : "Sin límite" },
                       { etiqueta: c.libre < 0 ? "Faltan" : "Quedan", valor: <span className={c.libre < 0 ? "text-pasaste" : ""}>{pesos(Math.abs(c.libre), { ceroComoGuion: false })}</span> },
                     ]
               }

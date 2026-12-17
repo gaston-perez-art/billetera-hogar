@@ -74,11 +74,8 @@ export function Recordatorio() {
     setMotivo(null);
   };
 
-  const titulo = motivo === "noche" ? `Antes de dormir, ${nombre}` : `¿Cargaste lo último, ${nombre}?`;
-  const texto =
-    motivo === "noche"
-      ? "Hoy todavía no cargaste nada. Si gastaste algo, cargalo ahora que te acordás: son tres toques."
-      : "Hace más de 12 horas que no cargás nada. Si gastaste algo, cargalo así las cuentas de los dos dan bien.";
+  const titulo = motivo === "noche" ? `¿Gastaste algo hoy, ${nombre}?` : `¿Gastaste algo, ${nombre}?`;
+  const texto = motivo === "noche" ? "Hoy no cargaste nada." : "Hace 12 horas que no cargás nada.";
 
   return (
     <Modal abierta={motivo !== null} alCerrar={cerrar} titulo="Recordatorio para cargar" imagen={<IlustracionRecordatorio />}>
@@ -92,7 +89,7 @@ export function Recordatorio() {
           }}
         >
           <Icono trazo={ICONOS.mas} className="size-5" />
-          Cargar un gasto
+          Cargar
         </Boton>
         <Boton variante="secundario" onClick={cerrar}>
           Hoy no gasté nada

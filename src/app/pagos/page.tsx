@@ -68,7 +68,7 @@ export default function Pagos() {
 }
 
 function PagosFijos() {
-  const { datos, mes, usuarioId, marcarPagado, desmarcarPagado } = useBilletera();
+  const { datos, mes, marcarPagado, desmarcarPagado } = useBilletera();
   const fechaHoy = hoy();
   const mesActual = mesDe(fechaHoy);
   const pagos = pagosDelMes(datos, mes);
@@ -79,7 +79,6 @@ function PagosFijos() {
   const faltan = pendientes.reduce((a, p) => a + p.monto, 0);
   const total = pagos.reduce((a, p) => a + p.monto, 0);
   const logro = logroPagos(datos, mes);
-  const quien = datos.miembros.find((m) => m.id === usuarioId)?.nombre;
   const pagadorDe = (movimientoId?: string) => {
     const mov = datos.movimientos.find((m) => m.id === movimientoId);
     return datos.miembros.find((m) => m.id === mov?.pagoPor)?.nombre;
@@ -182,9 +181,6 @@ function PagosFijos() {
               </div>
             </Resumen>
           </SaldoFijo>
-          {pagos.length > 0 && (
-            <p className="mx-5 mt-3 text-[13px] leading-5 text-tenue">Al tocar Pagar se carga el gasto a nombre de {quien}. Lo ven los dos al instante.</p>
-          )}
         </>
       )}
 

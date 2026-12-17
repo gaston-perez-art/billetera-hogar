@@ -88,9 +88,6 @@ export function VistaPrestamos() {
           ]}
         />
       </Resumen>
-      <p className="mx-5 mt-3 text-[13px] leading-5 text-tenue">
-        Las cuotas se pagan desde acá o desde Fijos. Si se ajusta por UVA, la cuota sube cada mes: copiá la que te muestra el banco al pagar. Si es en dólares, cargá cuántos pusieron y a qué precio.
-      </p>
 
       <main className="mt-5 space-y-5">
         <LoQueDeben />

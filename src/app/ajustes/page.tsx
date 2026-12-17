@@ -87,22 +87,18 @@ export default function Ajustes() {
         </Seccion>
 
         <Seccion
-          titulo="Techos por categoría"
+          titulo="Límites por categoría"
           resumen={`Suman ${pesos(suma(categorias.map((c) => c.techo)), { ceroComoGuion: false })}${modo === "nube" ? `, desde ${nombreMes(mes)}` : ""}`}
           abierta={abierta === "techos"}
           alTocar={() => alternar("techos")}
         >
-          <p className="px-5 pb-1 pt-2 text-[13px] leading-5 text-tenue">
-            Cuánto quieren gastar como mucho por mes en cada cosa.
-            {modo === "nube" && ` Si cambiás uno, vale desde ${nombreMes(mes)} en adelante.`}
-          </p>
           {categorias.map((c) => (
             <Fila
               key={c.id}
               icono={<IconoCategoria nombre={c.nombre} icono={c.icono} tamano="sm" />}
               titulo={c.nombre}
               bajada={c.nombre === "Deuda" ? "Más las cuotas de deuda del mes" : undefined}
-              valor={c.techo > 0 ? pesos(c.techo) : "Sin techo"}
+              valor={c.techo > 0 ? pesos(c.techo) : "Sin límite"}
               tenue={c.techo <= 0}
               onClick={() => setEdicion({ tipo: "techo", id: c.id })}
             />
@@ -115,8 +111,7 @@ export default function Ajustes() {
           abierta={abierta === "pagos"}
           alTocar={() => alternar("pagos")}
         >
-          <p className="px-5 pb-1 pt-2 text-[13px] leading-5 text-tenue">Lo que se paga todos los meses. Aparecen en Pagos y cuentan en lo que falta pagar. Las compras en cuotas se cargan en Pagos → Tarjetas, y los préstamos en Pagos → Préstamos.</p>
-          {pagos.length > 0 && <p className="px-5 pb-1 text-[13px] leading-5 text-tenue">Deslizá uno a la izquierda para eliminarlo.</p>}
+          {pagos.length > 0 && <p className="px-5 pb-1 pt-2 text-[13px] leading-5 text-tenue">Deslizá a la izquierda para eliminar.</p>}
           {pagos.map((p) => (
             <FilaDeslizable key={p.id} accion="Eliminar" alAccionar={() => eliminar(p)}>
               <Fila
@@ -162,14 +157,13 @@ export default function Ajustes() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[13px] text-tenue">Automático usa el mismo modo que tu celular.</p>
         </section>
 
         <section className="space-y-3 px-5 pt-5">
           <h2 className="text-[16px] font-semibold">{modo === "nube" ? "Cuenta y datos" : "Datos"}</h2>
           <p className="text-[13px] leading-5 text-tenue">
             {modo === "nube"
-              ? `Entraste como ${email}. Los datos se guardan en la nube y los ven los dos.`
+              ? `Entraste como ${email}`
               : "Modo demo: todo se guarda solo en este navegador."}
           </p>
           <Boton variante="secundario" onClick={() => setExportando(true)}>
@@ -284,8 +278,8 @@ function HojaEdicion({ edicion, alCerrar }: { edicion: Edicion | null; alCerrar:
                 ? categoria.nombre === "Deuda"
                   ? "Las cuotas de los pagos fijos marcados como deuda ya se suman solas. Acá va solo lo extra."
                   : modo === "nube"
-                    ? `Vale desde ${nombreMes(mes)} en adelante. Poné 0 para dejarla sin techo.`
-                    : "Poné 0 para dejarla sin techo."
+                    ? `Lo máximo que quieren gastar por mes. Vale desde ${nombreMes(mes)}; 0 la deja sin límite.`
+                    : "Lo máximo que quieren gastar por mes; 0 la deja sin límite."
                 : ""
           }
           alGuardar={(monto, nombre, icono) => {
@@ -429,7 +423,7 @@ function FormularioPago({
             <label className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
               <span>
                 <span className="block text-[15px] font-medium">Es una cuota de deuda</span>
-                <span className="mt-0.5 block text-[13px] text-tenue">Se suma sola al techo de Deuda.</span>
+                <span className="mt-0.5 block text-[13px] text-tenue">Va sola a Deuda.</span>
               </span>
               <Interruptor activo={esDeuda} onCambio={setEsDeuda} />
             </label>
