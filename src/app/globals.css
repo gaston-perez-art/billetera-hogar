@@ -9,6 +9,10 @@
  * - marca: salmón de la casa (botones, pestaña activa, barras). marca-suave: su fondo claro
  *   (íconos de categoría, botones secundarios, chip seleccionado).
  * - queda / pasaste: semáforo de montos.
+ * - bloque-1..4: los bloques de "En qué se fue" (Categorías), como el análisis de MP. Solo ahí.
+ *   Cuatro tonos y "Otras" en relleno: validados para que dos vecinos se distingan (también con
+ *   daltonismo); cada bloque lleva nombre, monto y porcentaje, así que nunca se lee solo por el color.
+ *   Sobre ellos, el texto va en sobre-bloque.
  * No agregar colores fuera de estos tokens.
  */
 @theme {
@@ -24,6 +28,11 @@
   --color-sobre-marca: #ffffff;
   --color-queda: #2f7d55;
   --color-pasaste: #a61b29;
+  --color-bloque-1: #f5a993;
+  --color-bloque-2: #9fcdeb;
+  --color-bloque-3: #f2c94f;
+  --color-bloque-4: #8fcbb0;
+  --color-sobre-bloque: #1c1c1c;
   --shadow-tarjeta: 0 1px 2px rgba(40, 30, 20, 0.04), 0 6px 20px rgba(40, 30, 20, 0.045);
   --shadow-hoja: 0 -8px 32px rgba(40, 30, 20, 0.12);
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -52,6 +61,11 @@
     --color-sobre-marca: #2a0d06;
     --color-queda: #5fcf98;
     --color-pasaste: #ff4d5e;
+    --color-bloque-1: #8a4232;
+    --color-bloque-2: #265a78;
+    --color-bloque-3: #8a6a14;
+    --color-bloque-4: #245c3a;
+    --color-sobre-bloque: #fbf8f3;
     --shadow-tarjeta: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.35);
     --shadow-hoja: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 -8px 40px rgba(0, 0, 0, 0.6);
     --brillo: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 55%);
@@ -73,6 +87,11 @@
   --color-sobre-marca: #2a0d06;
   --color-queda: #5fcf98;
   --color-pasaste: #ff4d5e;
+  --color-bloque-1: #8a4232;
+  --color-bloque-2: #265a78;
+  --color-bloque-3: #8a6a14;
+  --color-bloque-4: #245c3a;
+  --color-sobre-bloque: #fbf8f3;
   --shadow-tarjeta: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.35);
   --shadow-hoja: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 -8px 40px rgba(0, 0, 0, 0.6);
   --brillo: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 55%);

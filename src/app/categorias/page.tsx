@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icono, IconoCategoria, ICONOS } from "@/components/Iconos";
+import { BloquesGasto } from "@/components/BloquesGasto";
 import { SaldoFijo } from "@/components/SaldoFijo";
 import { Cifras, Encabezado, FilaLista, Grupo, Hoja, MontoMovimiento, MontoQueda, Resumen } from "@/components/ui";
 import { CATEGORIA_AHORRO, CATEGORIA_COMPENSACION, categoriasDelMes, extrasDelMes, gastosDe, gastosDeCategoria, historialCategoria, pagosDelMes, planMes, textoCuota } from "@/lib/calculos";
@@ -40,19 +41,21 @@ function CategoriasDeLosDos({ alAbrir }: { alAbrir: (id: string) => void }) {
     <>
       <Encabezado titulo="Categorías" conVista />
       <SaldoFijo monto={total.gastado} etiqueta="Gastado en el mes">
-        <Resumen etiqueta="Gastado en el mes" monto={total.gastado}>
-          <Barra parte={total.gastado} total={total.techo} />
-          <div className="mt-2 flex justify-between text-[15px]">
-            <span className="text-tenue tabular-nums">Techo {pesos(total.techo)}</span>
-            <span className="text-tenue">
+        <Resumen etiqueta={`Gastos de ${nombreMes(mes)}`} monto={total.gastado}>
+          <BloquesGasto
+            alAbrir={alAbrir}
+            partes={categorias
+              .filter((c) => c.categoria.nombre !== CATEGORIA_AHORRO && c.categoria.nombre !== CATEGORIA_COMPENSACION)
+              .map((c) => ({ id: c.categoria.id, nombre: c.categoria.nombre, icono: c.categoria.icono, monto: c.gastado }))}
+          />
+          <div className="mt-3 flex justify-between text-[14px] text-tenue">
+            <span className="tabular-nums">Techo {pesos(total.techo)}</span>
+            <span>
               Quedan <MontoQueda monto={plan.paraGastar} className="font-semibold" />
             </span>
           </div>
         </Resumen>
       </SaldoFijo>
-      <p className="mx-5 mt-3 text-[13px] leading-5 text-tenue">
-        Lo libre de cada categoría ya descuenta los pagos fijos que faltan. Tocá una para ver sus gastos.
-      </p>
 
       <main className="mt-6 space-y-6">
         <Grupo titulo="Por categoría">
@@ -119,26 +122,16 @@ function CategoriasDeUno({ alAbrir }: { alAbrir: (id: string) => void }) {
   const t = persona.vos
     ? { gasto: "Gastaste este mes", suyo: "de lo tuyo", aclaracion: "Solo lo que cargaste vos, pagos fijos incluidos.", ninguno: "Todavía no cargaste gastos este mes." }
     : { gasto: `Gastó ${persona.nombre} este mes`, suyo: "de lo suyo", aclaracion: `Solo lo que cargó ${persona.nombre}, pagos fijos incluidos.`, ninguno: `${persona.nombre} todavía no cargó gastos este mes.` };
-  const top = g.categorias.slice(0, 4);
   return (
     <>
       <Encabezado titulo="Categorías" conVista />
       <SaldoFijo monto={g.gastado} etiqueta={t.gasto}>
         <Resumen etiqueta={t.gasto} monto={g.gastado}>
-          {g.gastado > 0 && (
-            <div className="mb-4 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`En qué se fue lo ${persona.vos ? "tuyo" : "suyo"}`}>
-              {top.map((c, i) => (
-                <span key={c.categoria.id} className={i === 0 ? "bg-marca" : i === 1 ? "bg-marca/60" : i === 2 ? "bg-marca/35" : "bg-sutil"} style={{ flexGrow: c.monto }} />
-              ))}
-              {g.categorias.length > top.length && <span className="bg-relleno" style={{ flexGrow: g.categorias.slice(top.length).reduce((a, c) => a + c.monto, 0) }} />}
-            </div>
-          )}
-          <Cifras
-            items={[
-              { etiqueta: "Gastos", valor: g.cantidad },
-              { etiqueta: "Más en", valor: g.categorias[0]?.categoria.nombre ?? "–" },
-            ]}
+          <BloquesGasto
+            alAbrir={alAbrir}
+            partes={g.categorias.map((c) => ({ id: c.categoria.id, nombre: c.categoria.nombre, icono: c.categoria.icono, monto: c.monto }))}
           />
+          <p className="mt-3 text-[14px] text-tenue">{g.cantidad === 1 ? "1 gasto" : `${g.cantidad} gastos`}</p>
         </Resumen>
       </SaldoFijo>
       <p className="mx-5 mt-3 text-[13px] leading-5 text-tenue">{t.aclaracion} Los techos son de los dos: se ven en la vista de la pareja.</p>
@@ -287,16 +280,6 @@ function DetalleCategoria({ categoriaId, alCerrar }: { categoriaId: string | nul
   );
 }
 
-/** Barra de avance de la tarjeta de arriba (el único gráfico de la pantalla). Rojo si se pasa. */
-function Barra({ parte, total }: { parte: number; total: number }) {
-  const pasada = parte > total;
-  const avance = total > 0 ? Math.min(parte / total, 1) : parte > 0 ? 1 : 0;
-  return (
-    <div className="h-2 overflow-hidden rounded-full bg-relleno">
-      <div className={`h-full rounded-full ${pasada ? "bg-pasaste" : "bg-marca"}`} style={{ width: `${avance * 100}%` }} />
-    </div>
-  );
-}
 
 /**
  * El estado de una categoría con palabras, en lugar de una barra. Si tiene pagos fijos
